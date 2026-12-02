@@ -11,7 +11,8 @@ export const SITE_URL =
 export const BRAND = {
   name: "Echo Digital",
   signature: "Nós fazemos sua marca ecoar.",
-  closing: "MAKE IT ECHO.",
+  closing: "Don't just make noise. Make echo.",
+  tagline: "Um hub para marcas, creators e atletas que querem ser ouvidos mais de uma vez.",
   primaryCta: "Começar um projeto",
   instagram: {
     digital: { handle: "@echodigital.br", url: "https://www.instagram.com/echodigital.br/" },
@@ -39,9 +40,9 @@ export const INSTITUTIONAL = {
 
 export const NAV = [
   { href: "#inicio", label: "Início" },
-  { href: "#sobre", label: "Sobre" },
-  { href: "#solucoes", label: "Soluções" },
   { href: "#projetos", label: "Projetos" },
+  { href: "#solucoes", label: "Soluções" },
   { href: "#sports", label: "Echo Sports" },
+  { href: "#sobre", label: "Sobre" },
   { href: "#contato", label: "Contato" },
 ] as const;

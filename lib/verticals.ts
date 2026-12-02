@@ -27,6 +27,8 @@ export interface Vertical {
   /** Small honest caveat shown when the vertical names a commercial objective. */
   note?: string;
   motif: Motif;
+  /** Deliverables preserved from the existing website's fronts ([site]). */
+  deliverables: string[];
   /** Case ids explicitly approved as related to this vertical. Empty until validated. */
   relatedCases: string[];
 }
@@ -40,6 +42,7 @@ export const VERTICALS: Vertical[] = [
     problem: "Para marcas que precisam ser ditas por vozes em que o público já confia.",
     focus: ["Conexões autênticas entre creators e marcas", "Casting estratégico", "Campanhas personalizadas", "Audiências relevantes", "Alinhamento criativo"],
     motif: "humans",
+    deliverables: ["Mapeamento de creators", "Negociação e contratos", "Gestão de campanha", "Nano a celebridades"],
     relatedCases: [],
   },
   {
@@ -51,6 +54,7 @@ export const VERTICALS: Vertical[] = [
     focus: ["Commerce liderado por creators", "Redes de afiliados", "Descoberta de produtos", "Social commerce", "Estratégias orientadas a performance"],
     note: "Aumento de vendas e redução de CAC são objetivos de cada estratégia — não resultados garantidos.",
     motif: "branches",
+    deliverables: ["Programa de afiliados", "Operação de TikTok Shop", "Live commerce", "Comissões e repasses"],
     relatedCases: [],
   },
   {
@@ -61,6 +65,7 @@ export const VERTICALS: Vertical[] = [
     problem: "Para marcas e talentos que precisam de visibilidade com contexto e reputação.",
     focus: ["Visibilidade estratégica", "Relacionamento com a imprensa", "Reputação", "Posicionamento público", "Comunicação relevante"],
     motif: "waves",
+    deliverables: ["Assessoria de imprensa", "Seeding de produto", "Monitoramento de menções", "Gestão de crise"],
     relatedCases: [],
   },
   {
@@ -71,6 +76,7 @@ export const VERTICALS: Vertical[] = [
     problem: "Para marcas que querem ser vividas, não apenas vistas.",
     focus: ["Ativações de marca", "Experiências e eventos", "Interação humana", "Conexões no mundo real", "Storytelling criativo"],
     motif: "converge",
+    deliverables: ["Eventos proprietários", "Press trips", "Cobertura por creators"],
     relatedCases: [],
   },
   {
@@ -82,6 +88,7 @@ export const VERTICALS: Vertical[] = [
     focus: ["Colaborações estratégicas", "Públicos complementares", "Co-marketing", "Oportunidades comerciais compartilhadas", "Parcerias entre marcas"],
     note: "Viralização é uma ambição criativa, nunca uma garantia.",
     motif: "bridge",
+    deliverables: ["Collabs entre marcas"],
     relatedCases: [],
   },
   {
@@ -92,6 +99,7 @@ export const VERTICALS: Vertical[] = [
     problem: "Para creators que querem transformar influência em um negócio próprio.",
     focus: ["Empreendedorismo de creators", "Desenvolvimento de marca", "Negócios liderados por creators", "Produtos próprios", "Desenvolvimento de infoprodutos"],
     motif: "emerge",
+    deliverables: ["Posicionamento", "Produtos próprios"],
     relatedCases: [],
   },
   {
@@ -102,6 +110,7 @@ export const VERTICALS: Vertical[] = [
     problem: "Para mensagens que precisam chegar mais longe pelos caminhos certos.",
     focus: ["Distribuição estratégica", "Planejamento de mídia", "Canais relevantes", "Amplificação de mensagens", "Conectividade com audiências"],
     motif: "beams",
+    deliverables: ["Whitelisting de creators", "Testes criativos", "Otimização por CPA e ROAS", "Remarketing"],
     relatedCases: [],
   },
 ];
@@ -120,6 +129,6 @@ export const CAPABILITIES = [
   {
     title: "Produção audiovisual",
     kicker: "Captamos",
-    line: "Criamos, captamos e conectamos.",
+    line: "Criamos, captamos e conectamos. Conteúdo com cara de feed: squads de UGC, roteiros e ganchos, edição vertical e variações para teste.",
   },
 ] as const;

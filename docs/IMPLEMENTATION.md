@@ -5,14 +5,27 @@
 
 ---
 
-## 1. Fontes e limites desta implementação (leia primeiro)
+## 1. Fontes usadas (v2)
 
-| Fonte esperada pelo briefing | Situação |
-|---|---|
-| HTML do site atual | **Não recebido.** O repositório continha apenas o template padrão do Next.js. Tudo o que "preserva" o site anterior (Echo OS: Briefing → Fechamento; Sports: Pré-temporada → Fora de temporada; Awareness/Consideração/Conversão/Reputação) foi reconstruído **a partir dos nomes citados no master prompt** — as descrições de cada etapa são texto novo e precisam de validação. |
-| Screenshots do Instagram / institucional | **Não recebidos.** As cores usam os valores aproximados do prompt. Missão, visão, valores, verticais e handles foram copiados literalmente do prompt. |
-| Logos, fotos, vídeos oficiais | **Não recebidos.** Nenhuma imagem de pessoa, marca ou campanha foi usada. Os cases usam composições generativas determinísticas (neutras) até haver mídia aprovada. |
-| Benchmarking das referências (Starforge, Lusion, Active Theory, Resn, Locomotive etc.) | **Não executado.** O proxy de rede deste ambiente bloqueou esses domínios (HTTP 403). Nenhuma afirmação deste documento se baseia em acesso a esses sites. As decisões de interação seguem os princípios descritos no próprio prompt (seed determinística, descoberta por exploração, propagação limitada, fallback estático). |
+| Fonte | Situação | Onde entrou |
+|---|---|---|
+| **HTML do site atual** (`Echo_Digital.html`) | Recebido na v2 | Entregas por vertical, as 6 etapas do Echo OS com o log da demonstração, automações, indicadores de mensuração, calendário D-30 → Entressafra e públicos da Echo Sports, modalidades, faixas de verba, tickers de frentes/plataformas, contadores "sinais/ecos", texto "O hub", tagline do rodapé. Marcados como `[site]` em `lib/content.ts`. |
+| **Feed do Instagram @echodigital.br** (screenshots) | Recebido na v2 | Linguagem visual (lima chapado, recortes de papel rasgado, stickers inclinados, tipografia condensada em caixa-alta), logotipo minúsculo "echo / digital", eventos (SBC Summit Rio, BiS SiGMA South America, ICE Barcelona, Influent Summit 2025, São Paulo Innovation Week), Pablo Belo como CEO e fundador, contexto do Case 04. Marcados como `[ig]`. Nenhuma imagem do feed foi usada (sem direitos de uso / baixa resolução). |
+| **Nova hierarquia em 8 capítulos + manifesto** (screenshots) | Recebido na v2 | Estrutura da home; "Pessoas. Marcas. Conexões." com as ondas que se cruzam; "Don't just make noise. Make echo." e "Influência. Conexão. Tecnologia. Impacto." no rodapé. |
+| Benchmarking das referências externas | **Não executado** | O proxy deste ambiente bloqueia esses domínios (HTTP 403). Nenhuma afirmação se baseia em acesso a esses sites. |
+
+### Hierarquia da experiência
+
+| # | Capítulo | Conteúdo |
+|---|---|---|
+| 01 | The Signal | Hero + Resonance Engine + contadores ao vivo, tickers, manifesto "Pessoas. Marcas. Conexões.", caminhos por público |
+| 02 | Echo in Action | 10 cases (editorial / constelação) + eventos |
+| 03 | The Constellation | 7 verticais com entregas + "Criamos. Captamos. Conectamos." |
+| 04 | Creator Economy | Influência como negócio + Echo OS (demo) + automações + mensuração |
+| 05 | Echo Sports | Calendário D-30 → Entressafra, modalidades, públicos |
+| 06 | Our Frequency | Missão, visão, valores (literais) + pessoas |
+| 07 | Signal Lab | Experimento generativo |
+| 08 | The Next Echo | Contato + FAQ + rodapé |
 
 ---
 
@@ -194,7 +207,7 @@ Lighthouse 12, build de produção local, Chromium headless.
 | Perfil | Performance | Acessibilidade | Boas práticas | SEO | LCP | TBT | CLS | FCP |
 |---|---|---|---|---|---|---|---|---|
 | Desktop | **100** | **100** | **100** | **100** | 0,8 s | 0 ms | 0 | 0,5 s |
-| Mobile (4G lento simulado) | **91–92** | **100** | **100** | **100** | 3,0–3,2 s | 110 ms | 0,07 | 1,7 s |
+| Mobile (4G lento simulado) | **92–93** | **100** | **100** | **100** | 3,0 s | 100 ms | 0,07 | 1,7 s |
 
 - Peso total transferido da home: ~470 KB.
 - **Meta não atingida:** LCP mobile em laboratório ficou acima de 2,5 s. Causa: a headline (LCP) é repintada quando a fonte display (78 KB após remover o eixo `opsz`) chega. Próximos passos possíveis: subset da Bricolage só com os glifos usados; ou `display: "optional"` para ela (troca fidelidade tipográfica na 1ª visita por LCP).
@@ -205,28 +218,27 @@ Lighthouse 12, build de produção local, Chromium headless.
 ## 11. [NEEDS INPUT] — pendências consolidadas
 
 **Bloqueiam conversão**
-1. **Endpoint de entrega do contato** (`CONTACT_WEBHOOK_URL`) — hoje o formulário só gera o briefing para envio manual.
+1. **Endpoint de entrega do contato** (`CONTACT_WEBHOOK_URL`). O site anterior também não enviava mensagens; hoje o formulário gera o briefing e oferece Instagram Direct.
 2. **E-mail oficial** e **WhatsApp oficial** verificados.
 3. **Domínio de produção** (`NEXT_PUBLIC_SITE_URL`).
 
 **Marca**
-4. Códigos de cor oficiais; SVG do logo Echo Digital; ativos Echo Sports.
-5. O HTML do site atual e os screenshots citados no briefing (para conferir copy preservada).
+4. SVG oficial do logotipo "echo / digital" (hoje é uma reprodução tipográfica aproximada) e códigos de cor oficiais.
+5. Ativos da Echo Sports.
 
 **Portfólio**
-6. Para cada um dos 10 cases: título, contexto, papel da Echo, entregas, resultados verificados, verticais associadas.
-7. Fotos/vídeos com direitos de uso; nomes de exibição e tipo (talento/marca/mídia) de cada participante.
-8. Confirmação do envolvimento da Echo em SBC Summit Rio, ICE Barcelona, BiS SiGMA South America, Influent Summit e DF Bank antes de citá-los (não citados no site).
+6. Para cada um dos 10 cases: título, papel da Echo, entregas, resultados verificados, verticais associadas. Só o Case 04 tem contexto, e ele vem do texto do post do Instagram.
+7. Fotos/vídeos com direitos de uso (as artes do feed são o material ideal, em alta resolução); nome de exibição e tipo de cada participante.
+8. Confirmar o texto da lista de eventos. Ela é apresentada como **presença** da Echo, nunca como clientes. DF Bank & Flavio Augusto e Kayky Brito aparecem no feed, mas não foram citados no site: falta saber o papel da Echo.
 
 **Institucional**
-9. Fundadores, time, retratos e biografias (a seção "Pessoas" hoje é só tipográfica, sem inventar ninguém).
-10. Endereço institucional — "Av. Paulista, 1636" **não foi publicado** até confirmação.
-11. Razão social, CNPJ e contato do encarregado (DPO) para a Política de Privacidade; revisão jurídica do texto.
+9. Confirmar **Pablo Belo — CEO e fundador**. A fonte é uma notícia da Ego Brazil republicada no perfil. Faltam retrato com direito de uso, biografia e os demais integrantes do time.
+10. Endereço — "Av. Paulista, 1636" segue **não publicado** até confirmação.
+11. Razão social, CNPJ e DPO para a Política de Privacidade; revisão jurídica.
 
 **Produto / serviços**
-12. Descrições das 6 etapas do Echo OS e quais capacidades (agentes de atendimento, CRM, social listening, painéis, operação de afiliados, presença em IA) existem de fato. O site marca o Echo OS como demonstração ilustrativa e **não** lista essas capacidades.
-13. Serviços confirmados da Echo Sports por fase da temporada.
-14. Ferramenta de analytics desejada + banner de consentimento (o barramento de eventos já está pronto).
+12. Echo OS e automações (agentes de atendimento, CRM, social listening, painéis, operação de afiliados, presença em IA) foram preservados do site anterior. Confirmar que continuam sendo ofertas ativas. A demo segue rotulada "Demonstração · dados de exemplo".
+13. Analytics desejado + banner de consentimento.
 
 ### Próxima ação de maior impacto
-**Configurar `CONTACT_WEBHOOK_URL` + publicar e-mail/WhatsApp oficiais.** É o único ponto em que o objetivo principal do site — gerar conversas comerciais qualificadas — ainda depende de um passo manual do visitante. Em seguida: material dos 3–4 cases em destaque (01, 02, 03 e 08), que substitui as composições generativas por prova real.
+**Configurar `CONTACT_WEBHOOK_URL` e publicar e-mail/WhatsApp oficiais.** Em seguida, enviar as artes e os vídeos originais dos cases em destaque (01, 02, 03, 08) com autorização de uso, para substituir as composições generativas por prova real.

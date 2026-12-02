@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { NAV } from "@/lib/brand";
 import { getFx, onFx, setFx, type FxMode } from "@/lib/fx";
 import { track } from "@/lib/track";
-import { PixelCross } from "./Glyphs";
 
 const FX_LABEL: Record<FxMode, string> = { auto: "Automático", full: "Completo", lite: "Leve", static: "Estático" };
 
@@ -98,8 +97,9 @@ export default function Header() {
     <header className={`hdr ${solid ? "is-solid" : ""} ${hidden && !open ? "is-hidden" : ""} ${open ? "is-open" : ""}`}>
       <div className="hdr-in">
         <a href="#inicio" className="logo" aria-label="Echo Digital — início">
-          <PixelCross size={18} className="logo-x" />
-          <span className="logo-w">echo</span>
+          <span className="logo-w">
+            e<span className="logo-c">c</span>ho
+          </span>
           <span className="logo-d">digital</span>
         </a>
         <nav aria-label="Principal" className="nav-desk">

@@ -204,7 +204,7 @@ export default function ContactForm() {
             </div>
           </fieldset>
           <div className="field">
-            <label htmlFor="f-budget" className="field-label">Faixa de investimento <span className="opt">(opcional)</span></label>
+            <label htmlFor="f-budget" className="field-label">Verba mensal <span className="opt">(opcional)</span></label>
             <select id="f-budget" className="input" value={lead.budget} onChange={(e) => set("budget", e.target.value)}>
               <option value="">Prefiro não informar</option>
               {BUDGETS.map((b) => <option key={b}>{b}</option>)}

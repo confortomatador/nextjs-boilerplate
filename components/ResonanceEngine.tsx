@@ -60,6 +60,7 @@ export default function ResonanceEngine({ anchor = { x: 0.74, y: 0.52, mx: 0.5, 
     let pointer = { x: -9999, y: -9999, active: false };
     let raf = 0, running = false, visible = true, last = 0, sinceEmit = 0, time = 0;
     let frameAcc = 0, frameCount = 0, lastEmitAt = 0, revealed = false;
+    let nSignals = 0, nEchoes = 0, lastStats = 0;
     const random = rng(seed);
 
     const budget = () => BUDGET[tier === "static" ? "lite" : tier];
@@ -136,6 +137,7 @@ export default function ResonanceEngine({ anchor = { x: 0.74, y: 0.52, mx: 0.5, 
       if (w.hit.length !== N) w.hit = new Uint8Array(N);
       else w.hit.fill(0);
       w.x = x; w.y = y; w.r = 0; w.e0 = e0; w.depth = depth; w.alive = true;
+      if (depth === 0) nSignals++;
       w.maxR = Math.hypot(W, H) * (depth === 0 ? 0.75 : 0.22);
       w.speed = depth === 0 ? Math.max(160, Math.min(W, 1400) * 0.32) : 120;
     }
@@ -163,6 +165,7 @@ export default function ResonanceEngine({ anchor = { x: 0.74, y: 0.52, mx: 0.5, 
           const dx = px[i] - w.x, dy = py[i] - w.y;
           if (dx * dx + dy * dy > r2) continue;
           w.hit[i] = 1;
+          nEchoes++;
           energy[i] = Math.min(1, Math.max(energy[i], e));
           seen[i] = Math.min(1, seen[i] + 0.5 + e);
           // Amplification: bounded secondary signals.
@@ -187,6 +190,10 @@ export default function ResonanceEngine({ anchor = { x: 0.74, y: 0.52, mx: 0.5, 
             if (next !== p.a) sendPacket(p.b, next, p.e * 0.62);
           }
         }
+      }
+      if (time - lastStats > 0.3) {
+        lastStats = time;
+        window.dispatchEvent(new CustomEvent("echo:stats", { detail: { signals: nSignals, echoes: nEchoes } }));
       }
       const decay = Math.exp(-dt * 1.3);
       for (let i = 0; i < N; i++) energy[i] *= decay;

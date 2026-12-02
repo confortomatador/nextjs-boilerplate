@@ -56,7 +56,7 @@ export default function Tabs<T extends { id?: string; name: string }>({
       </div>
       {items.map((it, i) => (
         <div key={it.name} role="tabpanel" id={`${uid}-p${i}`} aria-labelledby={`${uid}-t${i}`} hidden={cur !== i} className="tabpanel" tabIndex={0}>
-          {renderPanel(it, i)}
+          {cur === i && renderPanel(it, i)}
         </div>
       ))}
     </div>

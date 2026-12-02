@@ -36,6 +36,16 @@ function Panel({ v, id }: { v: Vertical; id: string }) {
           <li key={f}>{f}</li>
         ))}
       </ul>
+      {v.deliverables.length > 0 && (
+        <div className="cst-deliv">
+          <p className="eyebrow">Entregas</p>
+          <ul className="sticker-list" role="list">
+            {v.deliverables.map((d) => (
+              <li key={d}>{d}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {v.note && <p className="fine">{v.note}</p>}
       {related.length > 0 && (
         <div className="cst-related">

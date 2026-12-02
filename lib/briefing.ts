@@ -25,7 +25,8 @@ export const GOALS = [
   "Outro objetivo",
 ] as const;
 
-export const BUDGETS = ["Prefiro conversar antes", "Até R$ 20 mil", "R$ 20 mil a R$ 100 mil", "R$ 100 mil a R$ 500 mil", "Acima de R$ 500 mil"] as const;
+/** [site] Monthly budget ranges from the existing website. */
+export const BUDGETS = ["Ainda não sei", "Até R$ 20 mil", "R$ 20 mil a R$ 80 mil", "R$ 80 mil a R$ 250 mil", "Acima de R$ 250 mil"] as const;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -65,7 +66,7 @@ export function briefingText(l: Lead) {
     l.whatsapp ? `WhatsApp: ${l.whatsapp}` : null,
     `Objetivo principal: ${l.goal || "—"}`,
     `Verticais de interesse: ${vs}`,
-    l.budget ? `Faixa de investimento: ${l.budget}` : null,
+    l.budget ? `Verba mensal: ${l.budget}` : null,
     "",
     "Mensagem:",
     l.message,

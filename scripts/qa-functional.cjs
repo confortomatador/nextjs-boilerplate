@@ -74,7 +74,7 @@ const ok = (name, cond, extra = '') => R.push(`${cond ? 'PASS' : 'FAIL'}  ${name
   await p.locator('.form button', { hasText: 'Continuar' }).click();
   if (!presetAudience) {
     ok('Step 1 validation blocks', await p.locator('#err-audience').isVisible());
-    await p.locator('.choice', { hasText: 'Marca ou empresa' }).click();
+    await p.locator('.choice', { hasText: 'Sou marca' }).click();
     await p.locator('.form button', { hasText: 'Continuar' }).click();
   }
   ok('Step 2 reached', (await p.locator('.form-title').innerText()).includes('construir'));

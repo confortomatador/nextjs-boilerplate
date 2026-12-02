@@ -103,7 +103,11 @@ export const CASES: CaseStudy[] = [
   base("01", ["@ofcbarcelona", "@ediqueixinho"], true),
   base("02", ["@ftw.com.br", "@michael_calasans"], true),
   base("03", ["@gummy", "@pahtty_"], true),
-  base("04", ["@recordoficial", "@michael_calasans"]),
+  {
+    ...base("04", ["@recordoficial", "@michael_calasans"]),
+    // [ig] Text of the post on @echodigital.br. Echo's role in the case is still [NEEDS INPUT].
+    context: "Michael Calasans está de volta à TV Record: destaque entre os participantes do novo reality show “Game dos 100”.",
+  },
   base("05", ["@eumariabrasileira", "@adudalacerda"]),
   base("06", ["@suellensouz", "@oticasprevent"]),
   base("07", ["@yuditamashiro", "@bancodf"]),
