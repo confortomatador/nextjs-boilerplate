@@ -1,0 +1,574 @@
+{
+  "name": "Echo Digital — entrada de leads do site",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "echo-lead",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "echo-01",
+      "name": "Webhook do site",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "echo-lead"
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.headers['x-echo-timestamp'] + '.' + JSON.stringify($json.body) }}",
+        "dataPropertyName": "expectedSignature",
+        "secret": "={{ $env.ECHO_WEBHOOK_SECRET }}",
+        "encoding": "hex"
+      },
+      "id": "echo-02",
+      "name": "Calcular assinatura",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        500,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "echo-03",
+              "leftValue": "={{ 'sha256=' + $json.expectedSignature }}",
+              "rightValue": "={{ $json.headers['x-echo-signature'] }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "echo-04",
+              "leftValue": "={{ Math.abs(Date.now() / 1000 - Number($json.headers['x-echo-timestamp'])) }}",
+              "rightValue": 300,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "echo-05",
+      "name": "Assinatura válida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        760,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "echo-06",
+      "name": "Responder 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1020,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "echo-07",
+              "name": "id",
+              "value": "={{ $('Webhook do site').item.json.body.id }}",
+              "type": "string"
+            },
+            {
+              "id": "echo-08",
+              "name": "receivedAt",
+              "value": "={{ $('Webhook do site').item.json.body.receivedAt }}",
+              "type": "string"
+            },
+            {
+              "id": "echo-09",
+              "name": "queue",
+              "value": "={{ $('Webhook do site').item.json.body.routing.queue }}",
+              "type": "string"
+            },
+            {
+              "id": "echo-10",
+              "name": "tier",
+              "value": "={{ $('Webhook do site').item.json.body.routing.tier }}",
+              "type": "string"
+            },
+            {
+              "id": "echo-11",
+              "name": "audienceLabel",
+              "value": "={{ $('Webhook do site').item.json.body.audienceLabel }}",
+              "type": "string"
+            },
+            {
+              "id": "echo-12",
+              "name": "name",
+              "value": "={{ $('Webhook do site').item.json.body.name }}",
+              "type": "string"
+            },
+            {
+              "id": "echo-13",
+              "name": "company",
+              "value": "={{ $('Webhook do site').item.json.body.company }}",
+              "type": "string"
+            },
+            {
+              "id": "echo-14",
+              "name": "email",
+              "value": "={{ $('Webhook do site').item.json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "echo-15",
+              "name": "whatsapp",
+              "value": "={{ $('Webhook do site').item.json.body.whatsappE164 }}",
+              "type": "string"
+            },
+            {
+              "id": "echo-16",
+              "name": "goal",
+              "value": "={{ $('Webhook do site').item.json.body.goal }}",
+              "type": "string"
+            },
+            {
+              "id": "echo-17",
+              "name": "budget",
+              "value": "={{ $('Webhook do site').item.json.body.budget }}",
+              "type": "string"
+            },
+            {
+              "id": "echo-18",
+              "name": "verticals",
+              "value": "={{ $('Webhook do site').item.json.body.verticalNames.join(', ') }}",
+              "type": "string"
+            },
+            {
+              "id": "echo-19",
+              "name": "message",
+              "value": "={{ $('Webhook do site').item.json.body.message }}",
+              "type": "string"
+            },
+            {
+              "id": "echo-20",
+              "name": "briefing",
+              "value": "={{ $('Webhook do site').item.json.body.briefing }}",
+              "type": "string"
+            },
+            {
+              "id": "echo-21",
+              "name": "meta",
+              "value": "={{ $('Webhook do site').item.json.body.meta }}",
+              "type": "object"
+            },
+            {
+              "id": "echo-22",
+              "name": "lifecycle",
+              "value": "={{ ({ marcas: 'lead', negocios: 'lead', creators: 'other', sports: 'lead' })[$('Webhook do site').item.json.body.routing.queue] }}",
+              "type": "string"
+            },
+            {
+              "id": "echo-23",
+              "name": "leadStatus",
+              "value": "={{ ({ marcas: 'NEW', negocios: 'NEW', creators: 'NEW', sports: 'NEW' })[$('Webhook do site').item.json.body.routing.queue] }}",
+              "type": "string"
+            },
+            {
+              "id": "echo-24",
+              "name": "slackWebhook",
+              "value": "={{ $env['SLACK_WEBHOOK_' + $('Webhook do site').item.json.body.routing.queue.toUpperCase()] || $env.SLACK_WEBHOOK_DEFAULT }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "echo-25",
+      "name": "Roteamento",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1280,
+        300
+      ],
+      "notes": "Rota por fila (marcas, creators, sports, negocios): estágio no CRM e canal do Slack. Edite os mapas aqui."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "options": {
+          "timeout": 10000
+        },
+        "url": "https://api.hubapi.com/crm/v3/objects/contacts/batch/upsert",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "jsonBody": "={{ { inputs: [ { idProperty: 'email', id: $json.email, properties: { email: $json.email, firstname: $json.name.split(' ')[0], lastname: $json.name.split(' ').slice(1).join(' '), company: $json.company, phone: $json.whatsapp ? '+' + $json.whatsapp : '', lifecyclestage: $json.lifecycle, hs_lead_status: $json.leadStatus, echo_perfil: $json.audienceLabel, echo_fila: $json.queue, echo_tier: $json.tier, echo_objetivo: $json.goal, echo_verba: $json.budget, echo_verticais: $json.verticals } } ] } }}"
+      },
+      "id": "echo-26",
+      "name": "CRM: criar ou atualizar contato",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "HubSpot: credencial Header Auth com Authorization: Bearer <token do app privado, escopo crm.objects.contacts.write>. As propriedades echo_* precisam existir. Usando RD Station? Troque este nó por POST https://api.rd.services/platform/conversions (ver docs/AUTOMATIONS.md)."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "options": {
+          "timeout": 10000
+        },
+        "url": "={{ $('Roteamento').item.json.slackWebhook }}",
+        "jsonBody": "={{ { text: 'Novo briefing (' + $('Roteamento').item.json.queue + ', tier ' + $('Roteamento').item.json.tier + ') — ' + $('Roteamento').item.json.company + '\\n' + $('Roteamento').item.json.audienceLabel + ' · ' + $('Roteamento').item.json.goal + ' · ' + ($('Roteamento').item.json.budget || 'verba não informada') + '\\nResponder em até 24h. id ' + $('Roteamento').item.json.id } }}"
+      },
+      "id": "echo-27",
+      "name": "Slack: alerta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1800,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "options": {
+          "timeout": 10000
+        },
+        "url": "={{ $env.GOOGLE_SHEETS_WEBAPP_URL }}",
+        "jsonBody": "={{ { secret: $env.GOOGLE_SHEETS_SECRET, row: { id: $('Roteamento').item.json.id, receivedAt: $('Roteamento').item.json.receivedAt, source: 'website', queue: $('Roteamento').item.json.queue, tier: $('Roteamento').item.json.tier, audienceLabel: $('Roteamento').item.json.audienceLabel, name: $('Roteamento').item.json.name, company: $('Roteamento').item.json.company, email: $('Roteamento').item.json.email, whatsapp: $('Roteamento').item.json.whatsapp, goal: $('Roteamento').item.json.goal, budget: $('Roteamento').item.json.budget, verticals: $('Roteamento').item.json.verticals, message: $('Roteamento').item.json.message, consent: 'sim', utm_source: $('Roteamento').item.json.meta.utm_source || '', utm_medium: $('Roteamento').item.json.meta.utm_medium || '', utm_campaign: $('Roteamento').item.json.meta.utm_campaign || '', utm_term: $('Roteamento').item.json.meta.utm_term || '', utm_content: $('Roteamento').item.json.meta.utm_content || '', referrer: $('Roteamento').item.json.meta.referrer || '', landing: $('Roteamento').item.json.meta.landing || '' } } }}"
+      },
+      "id": "echo-28",
+      "name": "Planilha: registrar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2060,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Usa o mesmo Apps Script de automations/google-sheets-apps-script.gs."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "options": {
+          "timeout": 10000
+        },
+        "url": "https://api.resend.com/emails",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "jsonBody": "={{ { from: $env.CONTACT_FROM_EMAIL, to: [$('Roteamento').item.json.email], reply_to: $env.CONTACT_NOTIFY_EMAIL, subject: 'Recebemos seu briefing — Echo Digital', text: 'Olá, ' + $('Roteamento').item.json.name.split(' ')[0] + '.\\n\\nSeu briefing chegou à Echo Digital. Uma pessoa da equipe vai ler o que você escreveu antes de responder.\\n\\nEsta é a cópia do que recebemos:\\n\\n---\\n' + $('Roteamento').item.json.briefing + '\\n---\\n\\nSe quiser corrigir ou acrescentar algo, é só responder a este e-mail.\\n\\nEcho Digital\\nNós fazemos sua marca ecoar.' } }}"
+      },
+      "id": "echo-29",
+      "name": "E-mail: resposta automática",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2320,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Resend: credencial Header Auth com Authorization: Bearer <RESEND_API_KEY>. Se este nó estiver ativo, deixe CONTACT_AUTOREPLY=false no site para não enviar duas respostas."
+    },
+    {
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 24,
+        "unit": "hours"
+      },
+      "id": "echo-30",
+      "name": "Esperar 24h",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2580,
+        300
+      ],
+      "webhookId": "echo-lead-wait"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "sendBody": false,
+        "options": {
+          "timeout": 10000
+        },
+        "url": "={{ 'https://api.hubapi.com/crm/v3/objects/contacts/' + encodeURIComponent($('Roteamento').item.json.email) + '?idProperty=email&properties=hubspot_owner_id' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "id": "echo-31",
+      "name": "CRM: consultar responsável",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2840,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "echo-32",
+              "leftValue": "={{ $json.properties?.hubspot_owner_id }}",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "echo-33",
+      "name": "Sem responsável?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "options": {
+          "timeout": 10000
+        },
+        "url": "={{ $('Roteamento').item.json.slackWebhook }}",
+        "jsonBody": "={{ { text: 'Lembrete: briefing de ' + $('Roteamento').item.json.company + ' (' + $('Roteamento').item.json.queue + ', tier ' + $('Roteamento').item.json.tier + ') está há 24h sem responsável no CRM. id ' + $('Roteamento').item.json.id } }}"
+      },
+      "id": "echo-34",
+      "name": "Slack: lembrete de 24h",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3360,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false } }}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "echo-35",
+      "name": "Responder 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1020,
+        520
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook do site": {
+      "main": [
+        [
+          {
+            "node": "Calcular assinatura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular assinatura": {
+      "main": [
+        [
+          {
+            "node": "Assinatura válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assinatura válida?": {
+      "main": [
+        [
+          {
+            "node": "Responder 200",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder 200": {
+      "main": [
+        [
+          {
+            "node": "Roteamento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Roteamento": {
+      "main": [
+        [
+          {
+            "node": "CRM: criar ou atualizar contato",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CRM: criar ou atualizar contato": {
+      "main": [
+        [
+          {
+            "node": "Slack: alerta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack: alerta": {
+      "main": [
+        [
+          {
+            "node": "Planilha: registrar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Planilha: registrar": {
+      "main": [
+        [
+          {
+            "node": "E-mail: resposta automática",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E-mail: resposta automática": {
+      "main": [
+        [
+          {
+            "node": "Esperar 24h",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 24h": {
+      "main": [
+        [
+          {
+            "node": "CRM: consultar responsável",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CRM: consultar responsável": {
+      "main": [
+        [
+          {
+            "node": "Sem responsável?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sem responsável?": {
+      "main": [
+        [
+          {
+            "node": "Slack: lembrete de 24h",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
