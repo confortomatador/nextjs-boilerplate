@@ -1,4 +1,4 @@
-export { gsap, ScrollTrigger, SplitText, useGSAP, EASE, DUR } from "./gsap";
+export { gsap, SplitText, useGSAP, EASE, DUR } from "./gsap";
 export { useFx, useIsStatic, useFinePointer, useRichFx, fxIsStatic, fxIsRich, type FxMode } from "./fx";
 export { useEnter, type EnterHandle, type EnterOptions } from "./useEnter";
 export { SmoothScroll, useScrollControl, type ScrollControl } from "./SmoothScroll";

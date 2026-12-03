@@ -7,7 +7,7 @@ Website institucional, portfólio e ecossistema comercial da Echo Digital: papel
 - **Next.js 16** (App Router, Server Components por padrão), **React 19**, **TypeScript**
 - **Tailwind CSS v4** — tokens e utilitários em `app/globals.css` (`@theme`); sem CSS modules
 - **Radix UI** (dialog, accordion, tabs, visually-hidden) para comportamento acessível; `clsx` + `tailwind-merge` (`lib/cn.ts`), `class-variance-authority`
-- **GSAP 3** (`ScrollTrigger`, `SplitText`, `@gsap/react`) e **Lenis** para movimento e rolagem suave
+- **GSAP 3** (`SplitText`, `@gsap/react`) e **Lenis** para movimento e rolagem suave; as entradas usam `IntersectionObserver` (sem ScrollTrigger)
 - Fontes via `next/font`: Instrument Serif, Inter Tight, Geist Mono
 - Formulário de contato com **conectores** no servidor (webhook assinado, HubSpot, RD Station, Resend, Slack, Google Sheets, Notion, Airtable), ativados só por variáveis de ambiente
 
@@ -27,7 +27,9 @@ npx next build && npx next start -p 3100
 node scripts/qa-functional.cjs /tmp/qa-echo      # imprime PASS/FAIL; BASE_URL muda o alvo
 ```
 
-Sem nenhum conector configurado, `/api/contact` responde 503 e o formulário mostra o briefing para envio manual — o QA espera exatamente isso.
+Sem nenhum conector configurado, `/api/contact` responde 503 e o formulário mostra o briefing para envio manual — o QA espera exatamente isso. O formulário só mostra a confirmação quando a rota responde `200 { ok: true, delivered: [...] }` com pelo menos um sistema de registro.
+
+Sem `NEXT_PUBLIC_SITE_URL`, o build de produção avisa no terminal (`[echo] NEXT_PUBLIC_SITE_URL is not set…`) e canonical, Open Graph, sitemap e robots apontam para `http://localhost:3000`.
 
 ## Onde ficam as coisas
 
@@ -53,4 +55,4 @@ Sem nenhum conector configurado, `/api/contact` responde 503 e o formulário mos
 
 ## Efeitos e acessibilidade
 
-`html[data-fx]` controla o movimento: `auto`/`full` (Lenis + animações), `lite` (sem Lenis nem preview de cursor), `static` (nenhuma animação; é o padrão com `prefers-reduced-motion`). O visitante pode trocar no rodapé. Todo o texto essencial está no HTML e é legível sem JavaScript.
+`html[data-fx]` controla o movimento: `auto`/`full` (Lenis + animações), `lite` (sem Lenis nem preview de cursor), `static` (nenhuma animação). O visitante escolhe no rodapé; a escolha fica em `html[data-fx-pref]` e no `localStorage`. Com `prefers-reduced-motion`, “Automático” resolve para `static` — no carregamento e também quando é escolhido de novo. Todo o texto essencial está no HTML e é legível sem JavaScript; blocos que entram com animação ficam apenas transparentes (nunca `visibility:hidden`) até entrarem na tela.

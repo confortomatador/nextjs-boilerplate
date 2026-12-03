@@ -5,10 +5,15 @@ import { ArrowLink, Container, Display, Grid, Lede, Picto, PictoBox, Small, Text
 import { FadeUp } from "@/components/motion";
 import { BRAND } from "@/lib/brand";
 
+const description = "Como a Echo Digital trata os dados enviados pelo site.";
+
 export const metadata: Metadata = {
   title: "Política de Privacidade",
-  description: "Como a Echo Digital trata os dados enviados pelo site.",
+  description,
   alternates: { canonical: "/privacidade" },
+  // openGraph is replaced as a whole (not deep-merged with the layout's), so the shared fields are repeated.
+  openGraph: { type: "website", locale: "pt_BR", siteName: BRAND.name, url: "/privacidade", title: "Política de Privacidade | Echo Digital", description },
+  twitter: { card: "summary_large_image", title: "Política de Privacidade | Echo Digital", description },
 };
 
 /**
@@ -96,6 +101,10 @@ export default function Privacidade() {
                 Pelo formulário “Começar um projeto”: nome, empresa ou perfil, e-mail, WhatsApp (opcional), objetivo, verticais de
                 interesse, faixa de investimento (opcional) e a mensagem que você escrever. Não coletamos dados sensíveis.
               </p>
+              <p>
+                Junto com o envio registramos dados técnicos: parâmetros de campanha (UTM) presentes no endereço, o site de
+                origem, a página do envio, data e hora. O endereço IP é usado apenas de forma transitória para evitar abuso.
+              </p>
             </Row>
 
             <Row n={2} title="Para que usamos">
@@ -114,9 +123,9 @@ export default function Privacidade() {
 
             <Row n={4} title="Preferências e medição">
               <p>
-                O site guarda localmente, no seu navegador, a preferência de efeitos visuais. Nenhuma ferramenta de analytics de
-                terceiros é carregada sem o seu consentimento, e o conteúdo de formulários nunca é enviado a ferramentas de
-                medição.
+                O site guarda localmente, no seu navegador, a preferência de efeitos visuais e, apenas durante a sessão, o
+                perfil e a vertical que você escolher. Este site não carrega ferramentas de analytics de terceiros, e o
+                conteúdo de formulários nunca é enviado a ferramentas de medição.
               </p>
             </Row>
 

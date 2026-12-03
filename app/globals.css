@@ -169,6 +169,10 @@
     outline: 2px solid var(--focus);
     outline-offset: 3px;
   }
+  /* Sections that only receive focus programmatically (menu link → section) are not controls. */
+  [data-focus-target]:focus {
+    outline: none;
+  }
 
   svg {
     flex-shrink: 0;
@@ -196,6 +200,10 @@
    -------------------------------------------------------------------------- */
 
 /* Surfaces. Dark surfaces are media: put `on-ink` on the block. */
+/* Short viewports (hero only): small phones in portrait, and phones in landscape. */
+@custom-variant short (@media (max-height: 700px) and (max-width: 767px));
+@custom-variant squat (@media (max-height: 480px));
+
 @utility on-ink {
   --soft: var(--color-paper-soft);
   --focus: var(--color-lime);

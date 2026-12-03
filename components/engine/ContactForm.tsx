@@ -3,7 +3,9 @@
 /**
  * Contact briefing — three progressive steps (Perfil → Objetivo → Contato) in the ruled form grammar.
  *
- * Honesty contract: the success state is shown ONLY when POST /api/contact answers 200 { ok: true }.
+ * Honesty contract: the success state is shown ONLY when POST /api/contact answers
+ * 200 { ok: true, delivered: [..] } with at least one system of record in `delivered`.
+ * A bare 200 { ok: true } (the route's silent honeypot answer) is NOT a delivery.
  * Every other outcome (not configured, rate limited, delivery failed, network error) shows the
  * fallback state with the briefing text ready to copy and the official channels.
  * track() never receives form values.
@@ -114,8 +116,8 @@ export default function ContactForm() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ...lead, meta }),
       });
-      const data: { ok?: boolean; code?: string } = await res.json().catch(() => ({}));
-      if (res.status === 200 && data.ok === true) {
+      const data: { ok?: boolean; code?: string; delivered?: unknown } = await res.json().catch(() => ({}));
+      if (res.status === 200 && data.ok === true && Array.isArray(data.delivered) && data.delivered.length > 0) {
         setStatus("sent");
         track("contact_submit_success", { audience: lead.audience });
         return;
@@ -409,11 +411,15 @@ export default function ContactForm() {
       <div className="mt-[2rem] flex flex-wrap items-center justify-between gap-x-gutter gap-y-3">
         {step > 0 ? <BackButton onClick={back}>Voltar</BackButton> : <span aria-hidden="true" />}
         {step < 2 ? (
-          <Cta data-testid="contact-next" onClick={next}>
+          // Both are submit buttons, so Enter in any field of a step advances it (submit() → next()).
+          // Distinct keys make React REPLACE the node between steps: with a shared node, the click
+          // that advanced from step 2 landed on a button that had just become the final submit and
+          // sent the (empty) step 3 as well.
+          <Cta key="next" type="submit" data-testid="contact-next">
             Continuar
           </Cta>
         ) : (
-          <Cta type="submit" data-testid="contact-submit" shuffle={false} aria-busy={sending} aria-disabled={sending || undefined}>
+          <Cta key="submit" type="submit" data-testid="contact-submit" shuffle={false} aria-busy={sending} aria-disabled={sending || undefined}>
             {sending ? "Enviando…" : BRAND.primaryCta}
           </Cta>
         )}

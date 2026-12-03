@@ -43,6 +43,7 @@ interface Call {
   body: string;
   json: any; // eslint-disable-line @typescript-eslint/no-explicit-any
   signal: AbortSignal | null;
+  redirect: RequestRedirect | undefined;
 }
 
 /** A fetch double that records every call and answers with `respond`. */
@@ -56,7 +57,7 @@ function mockFetch(respond: (call: Call) => Response | Promise<Response> = () =>
     try {
       json = JSON.parse(body);
     } catch {}
-    const call: Call = { url: String(input), method: init?.method ?? "GET", headers, body, json, signal: init?.signal ?? null };
+    const call: Call = { url: String(input), method: init?.method ?? "GET", headers, body, json, signal: init?.signal ?? null, redirect: init?.redirect };
     calls.push(call);
     return respond(call);
   }) as typeof fetch;
@@ -288,6 +289,7 @@ describe("resend", () => {
     assert.match(c.json.subject, /^Novo briefing \[marcas · B\]/);
     assert.ok(c.json.text.includes("BRIEFING — ECHO DIGITAL"));
     assert.ok(c.json.text.includes("utm_source: instagram"));
+    assert.ok(c.json.text.includes(`Consentimento: sim — ${enriched().consentText}`));
     assert.equal(c.json.html, undefined);
   });
 
@@ -300,9 +302,15 @@ describe("resend", () => {
     const c = calls[0];
     assert.deepEqual(c.json.to, ["ana@exemplo.com.br"]);
     assert.equal(c.json.reply_to, "a@example.test");
-    assert.ok(c.json.text.startsWith("Olá, Ana."));
-    assert.ok(c.json.text.includes("BRIEFING — ECHO DIGITAL"));
+    assert.ok(c.json.text.startsWith("Olá.\n"));
     assert.doesNotMatch(c.json.text, /horas|dias úteis|em até|24h/i);
+  });
+
+  test("autoreply relays nothing the visitor typed (the recipient address is unverified)", async () => {
+    const { fn, calls } = mockFetch();
+    await resendAutoreply.deliver(enriched({ name: "Zuleica Quartzo", company: "Empresa Xilofone", message: "Texto livre kiwi-jabuticaba do visitante." }), ctx(ENV["resend-autoreply"], fn));
+    const sent = JSON.stringify(calls[0].json);
+    for (const typed of ["Zuleica", "Quartzo", "Xilofone", "kiwi-jabuticaba", "BRIEFING"]) assert.equal(sent.includes(typed), false, typed);
   });
 
   test("autoreply mentions a deadline only when CONTACT_REPLY_SLA is set", async () => {
@@ -362,6 +370,7 @@ describe("sheets", () => {
     assert.equal(c.json.row.queue, "marcas");
     assert.equal(c.json.row.utm_campaign, "inverno");
     assert.equal(c.json.row.company, "'=HYPERLINK(1)", "formula injection is neutralised");
+    assert.equal(c.redirect, "follow", "Apps Script answers /exec through a 302");
     assert.ok(Object.values(c.json.row).every((v) => typeof v === "string"));
   });
 
@@ -400,6 +409,17 @@ describe("notion", () => {
     assert.equal(p["Recebido em"].date.start, "2026-01-15T12:00:00.000Z");
     assert.equal(c.json.children[0].type, "paragraph");
     assert.ok(c.json.children[0].paragraph.rich_text[0].text.content.includes("BRIEFING"));
+    const lastBlock = c.json.children.at(-1).paragraph.rich_text[0].text.content;
+    assert.equal(lastBlock, `Consentimento: sim — ${enriched().consentText} (2026-01-15T12:00:00.000Z)`);
+  });
+
+  test("emoji-only long messages never produce an ill-formed chunk", async () => {
+    const { fn, calls } = mockFetch();
+    await notion.deliver(enriched({ message: "😀".repeat(1000) }), ctx(ENV.notion, fn));
+    const texts: string[] = calls[0].json.children.map((b: any) => b.paragraph.rich_text[0].text.content); // eslint-disable-line @typescript-eslint/no-explicit-any
+    assert.ok(texts.length >= 3);
+    assert.ok(texts.every((t) => t.isWellFormed() && t.length <= 2000));
+    assert.ok(texts.join("").includes("😀".repeat(1000)), "nothing is lost at the cuts");
   });
 
   test("property names can be renamed or skipped; version can be overridden", async () => {
@@ -446,6 +466,16 @@ describe("airtable", () => {
     const f = calls[0].json.records[0].fields;
     assert.ok("Conta" in f && !("Empresa" in f) && !("Mensagem" in f));
   });
+
+  test("text reaches Airtable as typed; the spreadsheet guard stays in Sheets only", async () => {
+    const a = mockFetch();
+    await airtable.deliver(enriched({ company: "@perfil", message: "- começa com um traço, e segue normalmente." }), ctx(ENV.airtable, a.fn));
+    assert.equal(a.calls[0].json.records[0].fields["Empresa"], "@perfil");
+    assert.equal(a.calls[0].json.records[0].fields["Mensagem"], "- começa com um traço, e segue normalmente.");
+    const s = mockFetch(() => new Response('{"ok":true}', { status: 200 }));
+    await sheets.deliver(enriched({ company: "@perfil" }), ctx(ENV.sheets, s.fn));
+    assert.equal(s.calls[0].json.row.company, "'@perfil");
+  });
 });
 
 /* ---------- failure handling: nobody throws ---------- */
@@ -462,6 +492,12 @@ describe("failures", () => {
       assert.deepEqual(r400, { id: c.id, ok: false, status: 400, error: "http_400" });
       const r500 = await c.deliver(enriched(), ctx(env, mockFetch(() => new Response(secret, { status: 503 })).fn));
       assert.deepEqual(r500, { id: c.id, ok: false, status: 503, error: "http_503" });
+
+      // A redirect is a failure: following a 301/302/303 would replay the POST as a body-less GET
+      // and count its 200 as a delivery. Only Sheets (Apps Script answers through a 302) follows.
+      const moved = mockFetch(() => new Response(null, { status: 301, headers: { location: "https://elsewhere.example.test/" } }));
+      assert.deepEqual(await c.deliver(enriched(), ctx(env, moved.fn)), { id: c.id, ok: false, status: 301, error: "http_301" });
+      assert.equal(moved.calls[0].redirect, c.id === "sheets" ? "follow" : "manual");
 
       const boom = (async () => {
         throw new TypeError("fetch failed: ana@exemplo.com.br");

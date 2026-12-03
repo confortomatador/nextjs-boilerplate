@@ -122,18 +122,19 @@ export default function Footer() {
           </div>
         </Grid>
 
-        {/* Signature: real brand strings only. Local size between `display` and `mega` so each statement holds one line on desktop. */}
+        {/* Signature: real brand strings only. Local size between `display` and `mega` so each statement holds one line on desktop
+            (by size, not by nowrap: the lines must be free to wrap when text spacing is overridden). */}
         <div className="pt-section-half font-display text-[clamp(2.5rem,5.7vw,7rem)] leading-[1.04] tracking-[-0.012em]">
-          <p className="text-balance lg:whitespace-nowrap">
+          <p className="text-balance">
             <Picto name="pixel-cross" className="mr-[0.12em]" />
             {BRAND.signature}
             <Picto name="arcs" sup className="ml-[0.06em]" />
           </p>
-          <p lang="en" className="text-balance lg:whitespace-nowrap">
+          <p lang="en" className="text-balance">
             {BRAND.closing.replace(" Make echo.", "")}{" "}
             <PictoBox cells={["ECHO", ["DIGITAL", "SPORTS"]]} className="mx-[0.06em]" /> Make echo.
           </p>
-          <p className="lg:whitespace-nowrap">
+          <p>
             {PILLARS.map((w, i) => (
               <span key={w} className="whitespace-nowrap">
                 {w}.{i < PILLARS.length - 1 ? <Picto name={PILLAR_PICTOS[i]} className="mx-[0.14em] h-[0.5em] align-[0.08em]" /> : null}
@@ -141,7 +142,7 @@ export default function Footer() {
               </span>
             ))}
           </p>
-          <p className="lg:whitespace-nowrap">
+          <p>
             <SmartLink href={BRAND.instagram.digital.url} className={sigLink}>
               {BRAND.instagram.digital.handle}
             </SmartLink>

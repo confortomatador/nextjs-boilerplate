@@ -1,6 +1,5 @@
 import { flatRow, type FlatRow } from "./enrich";
 import { env, jsonMap, postJson } from "./http";
-import { cell } from "./sheets";
 import type { Connector, EnrichedLead } from "./types";
 
 /**
@@ -48,7 +47,9 @@ export function airtablePayload(l: EnrichedLead, rename: Record<string, string> 
     const value = row[key];
     if (!name || value === "") continue;
     // "Verticais" is meant to be a multiple-select column.
-    fields[name] = key === "verticals" ? l.verticalNames : cell(value);
+    // Values go as typed: the REST API stores text literally (no formula evaluation), so the
+    // spreadsheet guard used for Sheets would only add a stray apostrophe to "@perfil".
+    fields[name] = key === "verticals" ? l.verticalNames : value;
   }
   return { records: [{ fields }], typecast: true };
 }

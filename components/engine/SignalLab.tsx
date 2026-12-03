@@ -425,12 +425,14 @@ export default function SignalLab({ intro, privacy, disclaimer }: SignalLabProps
       return;
     }
     setError("");
-    setMsg("");
+    const np = paramsFrom(hashString(clean.toLowerCase(), v));
+    // Announced through the polite live region below: the canvas itself is silent.
+    setMsg(`Sinal #${code(np.seed)} gerado. Frequência ${np.freq}, simetria ${np.sym}, ${nodes(np)} nós, ritmo ${Math.round(np.rhythm * 100)}.`);
     time.current = 0;
     reveal.current = true;
     setAnimating(false);
     setLabel(clean);
-    setP(paramsFrom(hashString(clean.toLowerCase(), v)));
+    setP(np);
     track("signal_lab_generate", { variation: v });
   };
 
@@ -497,6 +499,7 @@ export default function SignalLab({ intro, privacy, disclaimer }: SignalLabProps
               label="Nome da sua marca"
               name="lab-seed"
               data-testid="lab-input"
+              className="min-h-11"
               value={name}
               maxLength={60}
               autoComplete="off"
@@ -507,6 +510,7 @@ export default function SignalLab({ intro, privacy, disclaimer }: SignalLabProps
               onChange={(e) => {
                 setName(e.target.value);
                 if (error) setError("");
+                if (msg) setMsg("");
               }}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? "lab-err" : "lab-help"}

@@ -49,6 +49,10 @@ function H1Box({ cells, sup, className }: { cells: (string | string[])[]; sup?: 
  * Resonance Engine. The H1 sits bottom-left in display serif; captions float at grid offsets.
  * The H1 is the LCP element: plain server HTML, never animated.
  *
+ * Short viewports (`short:` ≤700px high phones, `squat:` ≤480px high, i.e. landscape phones) drop the
+ * instruction small print and the counters and tighten the stack, so the H1 and the primary CTA
+ * stay inside the first screen.
+ *
  * `data-engine-clear` keeps the network out from under the type; `data-engine-anchor` is the free
  * band the engine's voice is centred in.
  */
@@ -65,30 +69,30 @@ export default function Hero() {
       <div data-engine-clear aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-header" />
 
       {/* Captions floating under the header */}
-      <Container className="grid-page gap-y-4 pt-2 md:gap-y-6 md:pt-10">
+      <Container className="grid-page gap-y-4 pt-2 short:gap-y-3 md:gap-y-6 md:pt-10 squat:gap-y-2! squat:pt-1!">
         <p data-engine-clear className="voice-ui col-span-4 md:col-span-5 lg:col-span-4">
           Conectamos talentos, marcas e oportunidades para transformar influência em relevância, experiências e negócios.
         </p>
-        <p data-engine-clear className="text-small text-soft col-span-3 md:col-span-3 md:col-start-7 md:pt-[0.5em] lg:col-span-2">
+        <p data-engine-clear className="text-small text-soft col-span-3 short:hidden md:col-span-3 md:col-start-7 md:pt-[0.5em] lg:col-span-2 squat:hidden!">
           Simulação ao vivo: cada anel que alcança uma voz vira um novo eco. Toque na tela para emitir um sinal.
         </p>
         <div data-engine-clear className="col-span-4 md:col-span-3 md:col-start-10">
-          <HeroStats />
+          <HeroStats className="squat:hidden!" />
           <SignalButton />
         </div>
       </Container>
 
       {/* The free band: the engine's voice lives here */}
-      <div data-engine-anchor aria-hidden="true" className="min-h-20 flex-1 md:min-h-56" />
+      <div data-engine-anchor aria-hidden="true" className="min-h-20 flex-1 short:min-h-4 md:min-h-56 squat:min-h-2!" />
 
       {/* H1 bottom-left, calls to action on its baseline */}
-      <Container className="grid-page items-end gap-y-4 pb-4 md:gap-y-5 md:pb-8">
-        <h1 id="hero-titulo" data-engine-clear className="voice-display col-span-4 text-lime md:col-span-12 lg:col-span-9">
+      <Container className="grid-page items-end gap-y-4 pb-4 short:gap-y-2 short:pb-3 md:gap-y-5 md:pb-8 squat:gap-y-1! squat:pb-2!">
+        <h1 id="hero-titulo" data-engine-clear className="voice-display col-span-4 text-lime md:col-span-12 lg:col-span-9 squat:text-[clamp(1.6rem,9.5vh,2.5rem)]!">
           <span className="block">
             <H1Box cells={["INF", ["CRI", "NEG"]]} className="mr-[0.14em]" /> Echo Digital
             <span className="font-sans text-[0.3em] align-[1.75em] leading-none">®</span>{" "}
           </span>
-          <span className="block md:inline">Sua marca fala.</span>{" "}
+          <span className="block md:inline squat:inline!">Sua marca fala.</span>{" "}
           <span className="text-paper">
             O mundo{" "}
             <span className="whitespace-nowrap">

@@ -27,7 +27,10 @@ export default function Services() {
       <Container className="pt-section">
         <Grid>
           <Col as="p" span={2} start={3} md={3} mdStart={10} className="voice-ui">
-            03 / 08 <span className="block whitespace-nowrap">The Constellation</span>
+            03 / 08{" "}
+            <span lang="en" className="block md:whitespace-nowrap">
+              The Constellation
+            </span>
           </Col>
         </Grid>
         <Display reveal className="mt-[0.9em] md:mt-[1.1em]">
@@ -53,24 +56,33 @@ export default function Services() {
 
       {/* (c) capabilities */}
       <Container className="pt-section">
-        <Display as="h3" size="mega" reveal id="capacidades-titulo" className="text-balance">
+        {/* From md up the break is forced after the first word: a sup picto on line 2 would otherwise
+            land on the descender of "Captamos" above it. "Criamos." has no descenders. */}
+        <Display as="h3" size="mega" reveal id="capacidades-titulo">
           {ORDER.map((k, i) => (
             <span key={k}>
               <span className="whitespace-nowrap">
                 {k}.<Picto name={CAP_PICTO[k]} sup />
               </span>
-              {i < ORDER.length - 1 ? " " : null}
+              {i === 0 ? (
+                <>
+                  <span className="md:hidden"> </span>
+                  <br className="hidden md:inline" />
+                </>
+              ) : i < ORDER.length - 1 ? (
+                " "
+              ) : null}
             </span>
           ))}
         </Display>
         <div className="voice-ui mt-[1.4em] border-b-2 md:mt-[2em]">
           {CAPS.map((c) => (
             <div key={c.kicker} className="grid-page border-t-2 py-[max(0.42em,10px)]">
-              <p className="text-soft col-span-4 md:col-span-2">
+              <p className="text-soft col-span-4 whitespace-nowrap md:col-span-3 lg:col-span-2">
                 <Picto name={CAP_PICTO[c.kicker]} className="mr-[0.4em] h-[0.6em]" />
                 {c.kicker}
               </p>
-              <h4 className="col-span-3 col-start-2 pt-[0.5em] md:col-span-4 md:col-start-3 md:pt-0">{c.title}</h4>
+              <h4 className="col-span-3 col-start-2 pt-[0.5em] md:col-span-3 md:col-start-4 md:pt-0 lg:col-span-4 lg:col-start-3">{c.title}</h4>
               <p className="text-body col-span-3 col-start-2 pb-[0.9em] pt-[0.5em] text-pretty md:voice-ui md:col-span-6 md:col-start-7 md:py-0">{c.line}</p>
             </div>
           ))}

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Header from "@/components/site/Header";
 import Footer from "@/components/site/Footer";
 import Hero from "@/components/sections/Hero";
@@ -10,6 +11,9 @@ import Frequency from "@/components/sections/Frequency";
 import Lab from "@/components/sections/Lab";
 import Contact from "@/components/sections/Contact";
 import Faq from "@/components/sections/Faq";
+
+/** The canonical lives on the page, not in the root layout, so /404 and other routes do not inherit the home's. */
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 /**
  * The eight chapters, in order. Each section brings its own id, container and top spacing:

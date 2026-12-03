@@ -2,7 +2,7 @@
 
 Read `docs/DESIGN.md` first (the contract). This file is the exact API of the foundation:
 `app/globals.css` (tokens + utilities), `components/ui/*` (primitives), `components/motion/*` (motion).
-Live showcase: `http://localhost:3200/preview/kit` (source: `app/preview/kit/page.tsx` — copy patterns from it).
+There is no live showcase route: the `app/preview/*` pages used while building were removed at integration. Copy patterns from `components/sections/*`.
 
 ```tsx
 import { Container, Grid, Col, Display, Picto, PictoBox, ArrowLink /* … */ } from "@/components/ui";
@@ -131,20 +131,6 @@ Hard rectangle, ink background, clipped, `on-ink` inside (text is paper, `text-s
 Props: `aspect`: `"portrait"` 4:5 (default) · `"landscape"` 3:2 · `"wide"` 16:9 · `"square"` · `"screen"` 100svh · `"none"`;
 `depixelate`: `true` (pixel mode, see Depixelate) or `"blocks"`; `className`; any div attribute.
 Other children are laid out normally (the block is `relative`): position overlays with `absolute`.
-
-### `PreviewShell`
-Use in every `app/preview/<name>/page.tsx`:
-
-```tsx
-import { PreviewShell } from "@/components/ui";
-import Work from "@/components/sections/Work";
-export default function Page() {
-  return <PreviewShell title="work"><Work /></PreviewShell>;
-}
-```
-Renders `<main id="conteudo">` with header clearance (`pt-header`), a tiny mono caption and `pb-section`.
-`bare` removes the top padding and caption (hero / full-bleed). Sections bring their own `<Container>`.
-There is no header in previews — the site header is `components/site/Header`.
 
 ---
 
@@ -367,7 +353,7 @@ Rules (DESIGN.md §4): `html[data-fx]` is `auto | full | lite | static`.
 - Hidden initial states are applied **by JS at runtime**, only to elements below the fold. Elements already on screen at load are
   left alone (`onLoad="skip"`, the default) — so the LCP is never delayed. Don't hide things in CSS.
 - Durations 0.6–1.0s, `expo.out`. Nothing bounces. `gsap.defaults` is already `{ ease: "expo.out", duration: 0.9 }`.
-- Import gsap **only** from `@/components/motion` (`gsap`, `ScrollTrigger`, `SplitText`, `useGSAP`, `EASE`, `DUR`) — plugins are registered once there.
+- Import gsap **only** from `@/components/motion` (`gsap`, `SplitText`, `useGSAP`, `EASE`, `DUR`) — plugins are registered once there.
 - Clean up with `useGSAP` (scoped) in your own client components; check `useIsStatic()` / `fxIsStatic()` before starting anything.
 
 ### Hooks
@@ -378,12 +364,16 @@ useFinePointer(): boolean                       // hover + fine pointer
 useRichFx(): boolean                            // auto/full AND fine pointer (Lenis, cursor preview)
 fxIsStatic(): boolean; fxIsRich(): boolean      // imperative, for handlers/effects
 useScrollControl(): { stop(); start(); scrollTo(target, opts?); lenis() }
-useEnter(ref, setup, { onLoad?, margin? })      // "enter once" lifecycle used by all reveals (see source)
+useEnter(ref, setup, { onLoad?, margin? })      // "enter once" lifecycle used by all reveals (see source);
+                                                // also plays on focusin, and restores everything on beforeprint
 ```
-`lib/fx.ts` still exports `getFx`, `setFx`, `onFx`, `initialTier`, `downgrade`, `FxMode`, `Tier` for the engines and FxControl.
+`lib/fx.ts` still exports `getFx`, `getFxPref`, `setFx`, `onFx`, `initialTier`, `downgrade`, `FxMode`, `Tier` for the engines and FxControl.
+`html[data-fx]` is the RESOLVED mode every motion component reads; `html[data-fx-pref]` is what the visitor chose (they differ only for
+"auto" under `prefers-reduced-motion`, which resolves to `static` — both in the boot script and in `setFx`).
 
 ### `SmoothScroll` (already mounted in `app/layout.tsx` — do not mount again)
-Lenis synced to gsap's ticker and `ScrollTrigger.update`. Active only when `useRichFx()`; touch, lite and static scroll natively.
+Lenis driven by gsap's ticker (no ScrollTrigger: entrances use `IntersectionObserver` through `useEnter`). Active only when `useRichFx()`; touch, lite and static scroll natively.
+Deep links on load (`/#contato`) are re-landed under the header while the page settles, until the visitor scrolls.
 Anchor links (`<a href="#contato">`) work in every mode and land below the fixed header (`scroll-padding-top`).
 Menu dialog: call `useScrollControl().stop()` on open and `.start()` on close (no-op without Lenis; Radix Dialog locks native scroll itself),
 and put `data-lenis-prevent` on any scrollable element inside the dialog. Programmatic: `scrollTo("#contato")`, `scrollTo(0, { immediate: true })`.

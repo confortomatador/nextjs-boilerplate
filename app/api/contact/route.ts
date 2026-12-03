@@ -15,8 +15,9 @@ import { VERTICALS } from "@/lib/verticals";
  *
  * RESPONSE CONTRACT with the form (do not change the codes):
  *   200 { ok: true, delivered: string[] }          at least one system of record accepted it
- *   200 { ok: true }                               honeypot (nothing is delivered)
- *   400 { ok: false, code: "bad_request" }
+ *   200 { ok: true }                               honeypot (nothing is delivered; the form only
+ *                                                  shows success when `delivered` is non-empty)
+ *   400 { ok: false, code: "bad_request" }         malformed / oversized body, not JSON, cross-site
  *   422 { ok: false, code: "invalid", errors }
  *   429 { ok: false, code: "rate_limited" }
  *   502 { ok: false, code: "delivery_failed" }     every configured system of record failed
@@ -27,34 +28,86 @@ import { VERTICALS } from "@/lib/verticals";
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 5;
 const MAX_BODY_BYTES = 32 * 1024;
-const hits = new Map<string, number[]>(); // best-effort, per-instance rate limit
+const MAX_KEYS = 5000;
+/**
+ * Best-effort, per-instance rate limit. It slows casual abuse; it is NOT real abuse protection
+ * (each serverless instance has its own map) — that needs a bot challenge or a shared store.
+ */
+const hits = new Map<string, number[]>();
+
+/**
+ * Address the limiter keys on. Platform headers first (Vercel overwrites them with the real client
+ * address); otherwise the LAST hop of X-Forwarded-For — the one appended by the nearest proxy, the
+ * only one a client cannot choose. null when no address is known: the limiter is then skipped
+ * rather than throttling every such visitor through one shared bucket.
+ */
+function clientAddress(h: Headers): string | null {
+  const first = (v: string | null) => v?.split(",")[0]?.trim() || "";
+  const direct = first(h.get("x-vercel-forwarded-for")) || first(h.get("x-real-ip"));
+  if (direct) return direct;
+  const hops = (h.get("x-forwarded-for") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  return hops.length ? hops[hops.length - 1] : null;
+}
 
 function limited(ip: string) {
   const now = Date.now();
   const list = (hits.get(ip) || []).filter((t) => now - t < WINDOW_MS);
   list.push(now);
+  hits.delete(ip); // re-insert: Map order = least recently seen first
   hits.set(ip, list);
-  if (hits.size > 5000) hits.clear();
+  for (const key of hits.keys()) {
+    if (hits.size <= MAX_KEYS) break;
+    hits.delete(key);
+  }
   return list.length > MAX_PER_WINDOW;
 }
 
-const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "") : "");
+/** Reads the body as text, refusing (null) as soon as it exceeds MAX_BODY_BYTES — counted in bytes, before buffering it all. */
+async function readBody(request: Request): Promise<string | null> {
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return null;
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_BODY_BYTES) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks));
+}
+
+const bad = () => Response.json({ ok: false, code: "bad_request" }, { status: 400 });
+
+/** Capped string without control characters; a cap that lands inside a surrogate pair is repaired. */
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max).toWellFormed().replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "") : "");
 /** Single-line fields: also drop line breaks (they end up in e-mail subjects and CRM fields). */
 const line = (v: unknown, max: number) => str(v, max).replace(/[\r\n\t]+/g, " ");
 
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (limited(ip)) return Response.json({ ok: false, code: "rate_limited" }, { status: 429 });
+  // Only the site's own JSON requests. A cross-site page can only send "simple" content types
+  // without a preflight, so requiring application/json keeps other origins from posting leads.
+  if (!/^application\/json\b/i.test(request.headers.get("content-type") ?? "")) return bad();
+  if (request.headers.get("sec-fetch-site") === "cross-site") return bad();
+
+  const ip = clientAddress(request.headers);
+  if (ip && limited(ip)) return Response.json({ ok: false, code: "rate_limited" }, { status: 429 });
 
   let raw: Record<string, unknown>;
   try {
-    const text = await request.text();
-    if (text.length > MAX_BODY_BYTES) return Response.json({ ok: false, code: "bad_request" }, { status: 400 });
+    const text = await readBody(request);
+    if (text === null) return bad();
     const parsed: unknown = JSON.parse(text);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not an object");
     raw = parsed as Record<string, unknown>;
   } catch {
-    return Response.json({ ok: false, code: "bad_request" }, { status: 400 });
+    return bad();
   }
 
   // Honeypot: bots fill hidden fields. Answer like a success, deliver nothing.

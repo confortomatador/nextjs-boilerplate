@@ -12,7 +12,7 @@
  */
 import { BRAND, INSTITUTIONAL } from "@/lib/brand";
 import { TEAM } from "@/lib/content";
-import { ArrowLink, Col, Container, CountHeading, Display, Grid, Lede, MediaBlock, Mono, Picto, PictoBox, Small, Surface } from "@/components/ui";
+import { ArrowLink, Col, Container, CountHeading, Display, Grid, Lede, MediaBlock, Mono, Picto, PictoBox, Small } from "@/components/ui";
 import { FadeUp } from "@/components/motion";
 
 const two = (n: number) => String(n).padStart(2, "0");
@@ -132,7 +132,7 @@ export default function Frequency() {
       <Container className="pt-section">
         <Grid>
           <Col as="p" span={2} start={3} md={3} mdStart={10} className="voice-ui">
-            06 / 08 <span className="block whitespace-nowrap">Our Frequency</span>
+            06 / 08 <span lang="en" className="block md:whitespace-nowrap">Our Frequency</span>
           </Col>
         </Grid>
         <Display as="h2" reveal id="sobre-titulo" className="mt-[0.9em] md:mt-[1.1em]">
@@ -211,10 +211,10 @@ export default function Frequency() {
         </FadeUp>
       </Container>
 
-      {/* (d) the lime moment: people */}
-      <Surface tone="lime" className="mt-section">
-        <Container className="pb-[clamp(3.5rem,8vw,9rem)] pt-[clamp(3rem,6.5vw,7.5rem)]">
-          <Grid>
+      {/* (d) people — paper, opened by a rule (lime stays reserved for the uses listed in DESIGN.md §2) */}
+      <div className="mt-section">
+        <Container>
+          <Grid className="border-t-2 pt-[max(0.34em,9px)]">
             <Col as="p" span={2} start={3} md={3} mdStart={10} className="voice-ui">
               <Picto name="pixel-cross" className="mr-[0.3em] h-[0.62em]" />
               Pessoas
@@ -225,7 +225,7 @@ export default function Frequency() {
             <Picto name="star4" sup />
           </Display>
         </Container>
-      </Surface>
+      </div>
 
       {/* (e) people: paragraph, team, Instagram */}
       <Container className="pt-section-half">

@@ -11,7 +11,7 @@
  * The rotation is a CSS transition, so html[data-fx="static"] and reduced motion get the end state.
  */
 import * as A from "@radix-ui/react-accordion";
-import { useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { BRAND } from "@/lib/brand";
 import { CASES, caseLabel } from "@/lib/cases";
 import { setIntent } from "@/lib/intent";
@@ -19,6 +19,7 @@ import { track } from "@/lib/track";
 import { VERTICALS, type Vertical } from "@/lib/verticals";
 import { Cta, MediaBlock, Mono, Picto, PictoBox, TextLink } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { fxIsStatic, useScrollControl } from "@/components/motion";
 import { Motif, MotifShape } from "./Motifs";
 
 const N = VERTICALS.length;
@@ -172,7 +173,9 @@ function Diagram({ active, turn, onPick }: { active: number | null; turn: number
       </span>
 
       {/* captions */}
-      <Mono className="pointer-events-none absolute left-[1.1em] top-[1em] max-lg:hidden">03 / The Constellation</Mono>
+      <Mono className="pointer-events-none absolute left-[1.1em] top-[1em] max-lg:hidden">
+        03 / <span lang="en">The Constellation</span>
+      </Mono>
       <Mono className="pointer-events-none absolute right-[1.1em] top-[1em] max-lg:hidden">({TOTAL})</Mono>
       <Mono className="pointer-events-none absolute bottom-[1em] left-[1.1em] right-[1.1em] max-lg:hidden">{v ? `${v.number} / ${TOTAL} — ${v.name}` : `— / ${TOTAL}`}</Mono>
     </MediaBlock>
@@ -252,6 +255,9 @@ function Panel({ v }: { v: Vertical }) {
 
 /* --------------------------------- component -------------------------------- */
 
+/** Header (64) + 16: the line `scrollTo` lands elements on. */
+const HEADER_CLEARANCE = 80;
+
 type State = { idx: number; turn: number; touched: boolean; closed: boolean };
 
 /** Shortest way round the ring from the current rotation to the one that puts node `i` at angle 0. */
@@ -266,12 +272,48 @@ export default function Constellation() {
   const [state, setState] = useState<State>({ idx: 0, turn: 0, touched: false, closed: false });
   const triggers = useRef<(HTMLButtonElement | null)[]>([]);
   const uid = useId();
+  const scroll = useScrollControl();
+  const settle = useRef<(() => void) | null>(null);
 
   // Desktop always shows one vertical; below it nothing is open until the visitor chooses.
   const active = desktop ? state.idx : state.touched && !state.closed ? state.idx : null;
 
+  /**
+   * Opening a row closes the one above it at once (closed panels have no exit animation), which
+   * pulls the chosen row up — possibly out of the viewport. Once that layout is in, bring the
+   * trigger back under the header if it left the visible area. It is checked again when the opening
+   * animation has ended, because a scroll that was already under way when the row was pressed (the
+   * browser bringing a focused row into view) keeps heading for the row's OLD position. The second
+   * check is dropped as soon as the visitor scrolls.
+   */
+  const keepInView = (i: number) => {
+    const check = () => {
+      const el = triggers.current[i];
+      if (!el) return;
+      const top = el.getBoundingClientRect().top;
+      if (top < HEADER_CLEARANCE || top > window.innerHeight - 44) scroll.scrollTo(el, { immediate: fxIsStatic() });
+    };
+    settle.current?.();
+    const stop = () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchmove", stop);
+      settle.current = null;
+    };
+    const timer = window.setTimeout(() => {
+      stop();
+      check();
+    }, 700);
+    window.addEventListener("wheel", stop, { passive: true });
+    window.addEventListener("touchmove", stop, { passive: true });
+    settle.current = stop;
+    requestAnimationFrame(() => requestAnimationFrame(check));
+  };
+  useEffect(() => () => settle.current?.(), []);
+
   const choose = (i: number, source: "row" | "node" | "key") => {
     setState((s) => ({ idx: i, turn: turnTo(s.turn, i), touched: true, closed: false }));
+    if (source === "row") keepInView(i);
     const vertical = VERTICALS[i].id;
     track("constellation_interaction", { vertical, source });
     track("service_view", { vertical, mode: "constellation" });

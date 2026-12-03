@@ -140,7 +140,7 @@ export default function Intro() {
           <Col as="p" span={2} start={3} md={3} mdStart={10} className="voice-ui">
             ©{BRAND.name}
             <span className="block">
-              01 / 08 <span className="whitespace-nowrap">The Signal</span>
+              01 / 08 <span lang="en" className="whitespace-nowrap">The Signal</span>
             </span>
           </Col>
         </Grid>

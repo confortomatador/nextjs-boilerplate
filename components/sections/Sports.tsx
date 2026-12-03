@@ -292,7 +292,7 @@ export default function Sports() {
 
         <Container className="grid-page gap-y-3 pt-5 md:pt-9">
           <p data-field-clear="" className="voice-ui col-span-2 md:col-span-3">
-            05 / 08 <span className="block whitespace-nowrap">The Momentum</span>
+            05 / 08 <span className="block md:whitespace-nowrap">Echo Sports</span>
           </p>
           <p data-field-clear="" className="voice-ui col-span-2 text-right md:col-span-4 md:col-start-7 md:text-left">O braço esportivo do hub.</p>
         </Container>

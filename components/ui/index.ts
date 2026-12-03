@@ -1,4 +1,4 @@
-export { Container, Section, Grid, Col, Rule, Surface, PreviewShell } from "./layout";
+export { Container, Section, Grid, Col, Rule, Surface } from "./layout";
 export { Display, Lede, Body, Small, Label, Mono, CountHeading, type DisplayProps, type CountHeadingProps } from "./type";
 export { Picto, PictoBox, PICTO_NAMES, type PictoName, type PictoProps, type PictoBoxProps } from "./Picto";
 export { SmartLink, ArrowLink, TextLink, Cta, type ArrowLinkProps, type TextLinkProps, type CtaProps } from "./links";

@@ -1,10 +1,9 @@
 "use client";
 /**
- * Single registration point for GSAP. Import gsap / ScrollTrigger / SplitText / useGSAP
+ * Single registration point for GSAP. Import gsap / SplitText / useGSAP
  * from here (or from "@/components/motion") — never register plugins elsewhere.
  */
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import { useGSAP } from "@gsap/react";
 
@@ -15,9 +14,8 @@ export const DUR = { fast: 0.6, base: 0.9, slow: 1.0 } as const;
 let registered = false;
 if (typeof window !== "undefined" && !registered) {
   registered = true;
-  gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP);
+  gsap.registerPlugin(SplitText, useGSAP);
   gsap.defaults({ ease: EASE, duration: DUR.base });
-  ScrollTrigger.config({ ignoreMobileResize: true });
 }
 
-export { gsap, ScrollTrigger, SplitText, useGSAP };
+export { gsap, SplitText, useGSAP };

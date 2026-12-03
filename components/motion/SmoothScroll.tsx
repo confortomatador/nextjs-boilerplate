@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
 import Lenis from "lenis";
-import { gsap, ScrollTrigger } from "./gsap";
+import { gsap } from "./gsap";
 import { fxIsStatic, useRichFx } from "./fx";
 
 /**
@@ -30,7 +30,69 @@ export function useScrollControl(): ScrollControl {
 }
 
 /**
- * Lenis smooth scroll synced with gsap's ticker and ScrollTrigger.
+ * Deep links on load ("/#contato"). The browser jumps to the hash before fonts and hydration have
+ * settled the layout (webfont metrics, the Constellation opening its first panel on desktop), so the
+ * target can end up hundreds of px away. While the page is still settling — and only until the
+ * visitor touches the scroll — the target is put back under the header whenever it drifts.
+ * Lenis applies `scroll-padding-top` itself. Returns the cleanup.
+ */
+function landOnHash(lenis: Lenis): () => void {
+  let el: HTMLElement | null = null;
+  try {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    el = id ? document.getElementById(id) : null;
+  } catch {}
+  // `data-touched` is set by the boot script on the first input, even before hydration.
+  if (!el || document.documentElement.dataset.touched) return () => {};
+  const target = el;
+
+  let alive = true;
+  let raf = 0;
+  let timer = 0;
+  let ro: ResizeObserver | null = null;
+  const INPUT = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+
+  const land = () => {
+    if (!alive || !target.isConnected) return;
+    if (Math.abs(target.getBoundingClientRect().top - ANCHOR_OFFSET) > 4) lenis.scrollTo(target, { immediate: true, force: true });
+  };
+  /** Two frames: let the layout that triggered us be painted first. */
+  const soon = () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(land);
+    });
+  };
+  const stop = () => {
+    if (!alive) return;
+    alive = false;
+    cancelAnimationFrame(raf);
+    window.clearTimeout(timer);
+    ro?.disconnect();
+    window.removeEventListener("load", onLoad);
+    INPUT.forEach((t) => window.removeEventListener(t, stop));
+  };
+  /** The page is complete: one last correction, then keep watching for a short settling window. */
+  const onLoad = () => {
+    soon();
+    window.clearTimeout(timer);
+    timer = window.setTimeout(stop, 2500);
+  };
+
+  INPUT.forEach((t) => window.addEventListener(t, stop, { passive: true }));
+  if (typeof ResizeObserver !== "undefined") {
+    ro = new ResizeObserver(soon);
+    ro.observe(document.body);
+  }
+  soon();
+  document.fonts?.ready.then(() => alive && soon()).catch(() => {});
+  if (document.readyState === "complete") onLoad();
+  else window.addEventListener("load", onLoad);
+  return stop;
+}
+
+/**
+ * Lenis smooth scroll driven by gsap's ticker (entrances use IntersectionObserver, see useEnter).
  * Active only for data-fx auto/full on fine pointers; otherwise the page scrolls natively
  * (touch devices, lite, static). Anchor links work in both cases.
  */
@@ -48,28 +110,18 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       stopInertiaOnNavigate: true,
     });
     lenisRef.current = lenis;
-    lenis.on("scroll", ScrollTrigger.update);
     const raf = (time: number) => lenis.raf(time * 1000);
     gsap.ticker.add(raf);
     gsap.ticker.lagSmoothing(0);
+    const releaseHash = landOnHash(lenis);
     return () => {
+      releaseHash();
       gsap.ticker.remove(raf);
       gsap.ticker.lagSmoothing(500, 33);
       lenis.destroy();
       lenisRef.current = null;
     };
   }, [enabled]);
-
-  // Trigger positions depend on the webfonts' metrics.
-  useEffect(() => {
-    let alive = true;
-    document.fonts?.ready.then(() => {
-      if (alive) ScrollTrigger.refresh();
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   const api = useMemo<ScrollControl>(
     () => ({

@@ -124,34 +124,3 @@ export function Surface<T extends ElementType = "div">({
     </Tag>
   );
 }
-
-/* -------------------------------------------------------------------------- */
-
-/**
- * Page chrome for `app/preview/<name>/page.tsx` routes: paper page, header clearance, margins handled
- * by the section itself. Renders the `<main id="conteudo">` landmark the skip link targets.
- */
-export function PreviewShell({
-  title,
-  children,
-  bare,
-  className,
-}: {
-  /** Shown as a tiny mono caption under the header area. */
-  title?: string;
-  children: ReactNode;
-  /** No top padding and no caption — for full-bleed sections such as the hero. */
-  bare?: boolean;
-  className?: string;
-}) {
-  return (
-    <main id="conteudo" className={cn("min-h-svh pb-section", !bare && "pt-header", className)}>
-      {title && !bare ? (
-        <p className="voice-mono text-soft px-margin pt-3" data-preview-title="">
-          preview / {title}
-        </p>
-      ) : null}
-      {children}
-    </main>
-  );
-}

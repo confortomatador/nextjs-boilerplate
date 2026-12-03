@@ -7,7 +7,9 @@ import type { Connector, DeliveryContext, EnrichedLead, Env } from "./types";
  *
  * Two connectors share this file:
  *   resend-notify     (system of record)  internal notification with the briefing; reply-to = the lead
- *   resend-autoreply  (best-effort)       short pt-BR confirmation to the lead, only when CONTACT_AUTOREPLY=true
+ *   resend-autoreply  (best-effort)       short pt-BR confirmation to the lead, only when CONTACT_AUTOREPLY=true.
+ *                                         Fixed text only: the address is visitor-chosen and unverified, so the
+ *                                         mail never relays anything the visitor typed (name, company, message).
  *
  * Env: RESEND_API_KEY, CONTACT_FROM_EMAIL (verified sender, e.g. "Echo Digital <site@seudominio.com.br>"),
  *      CONTACT_NOTIFY_EMAIL (one or more, comma-separated),
@@ -34,6 +36,7 @@ export function notifyEmail(l: EnrichedLead, e: Env) {
     `Tier (pela verba declarada): ${l.tier}`,
     `Recebido em: ${l.receivedAt}`,
     `ID: ${l.id}`,
+    `Consentimento: sim — ${l.consentText}`,
     "",
     l.briefing,
     ...(meta ? ["", "Origem:", meta] : []),
@@ -56,18 +59,11 @@ export function notifyEmail(l: EnrichedLead, e: Env) {
 export function autoreplyEmail(l: EnrichedLead, e: Env) {
   const sla = env(e, "CONTACT_REPLY_SLA");
   const replyTo = env(e, "CONTACT_AUTOREPLY_REPLY_TO") || list(env(e, "CONTACT_NOTIFY_EMAIL"))[0] || "";
-  const first = l.name.split(/\s+/)[0] || l.name;
   const text = [
-    `Olá, ${first}.`,
+    "Olá.",
     "",
     "Seu briefing chegou à Echo Digital. Uma pessoa da equipe vai ler o que você escreveu antes de responder" +
       (sla ? ` — o retorno acontece ${sla}.` : "."),
-    "",
-    "Esta é a cópia do que recebemos:",
-    "",
-    "---",
-    l.briefing,
-    "---",
     "",
     replyTo ? "Se quiser corrigir ou acrescentar algo, é só responder a este e-mail." : "Esta é uma mensagem automática.",
     "Se você não enviou este briefing, pode ignorar esta mensagem.",

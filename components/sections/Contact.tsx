@@ -20,7 +20,7 @@ export default function Contact() {
       <Container className="pt-section">
         <Grid>
           <Col as="p" span={2} start={3} md={3} mdStart={10} className="voice-ui">
-            08 / 08 <span className="block whitespace-nowrap">The Next Echo</span>
+            08 / 08 <span lang="en" className="block md:whitespace-nowrap">The Next Echo</span>
           </Col>
         </Grid>
 

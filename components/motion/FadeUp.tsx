@@ -27,23 +27,25 @@ export function FadeUp({ as = "div", children, delay = 0, y = 28, stagger, onLoa
     (el) => {
       const targets: Element[] = stagger ? Array.from(el.children) : [el];
       if (!targets.length) return;
-      gsap.set(targets, { y, autoAlpha: 0 });
+      // opacity only — never visibility:hidden: the text must stay in the accessibility tree,
+      // reachable by Tab and by find-in-page while it waits below the fold.
+      gsap.set(targets, { y, opacity: 0 });
       let tween: gsap.core.Tween | null = null;
       return {
         play() {
           tween = gsap.to(targets, {
             y: 0,
-            autoAlpha: 1,
+            opacity: 1,
             duration: DUR.base,
             ease: EASE,
             delay,
             stagger: stagger ?? 0,
-            clearProps: "transform,opacity,visibility",
+            clearProps: "transform,opacity",
           });
         },
         kill() {
           tween?.kill();
-          gsap.set(targets, { clearProps: "transform,opacity,visibility" });
+          gsap.set(targets, { clearProps: "transform,opacity" });
         },
       };
     },

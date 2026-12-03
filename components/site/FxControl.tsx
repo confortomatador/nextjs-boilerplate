@@ -1,6 +1,6 @@
 "use client";
 import { useId, useSyncExternalStore } from "react";
-import { getFx, onFx, setFx, type FxMode } from "@/lib/fx";
+import { getFxPref, onFx, setFx, type FxMode } from "@/lib/fx";
 import { cn } from "@/lib/cn";
 
 const OPTIONS: { value: FxMode; label: string }[] = [
@@ -22,9 +22,11 @@ export type FxControlProps = {
 /**
  * Visual-effects preference (html[data-fx]) as a native radio group styled as text.
  * The choice is stored by lib/fx.ts and applied immediately by every motion component.
+ * The checked radio is the visitor's PREFERENCE ("Automático" stays checked under reduced motion,
+ * where it resolves to static).
  */
 export default function FxControl({ className, legend = "Efeitos visuais" }: FxControlProps) {
-  const mode = useSyncExternalStore(subscribe, getFx, serverSnapshot);
+  const mode = useSyncExternalStore(subscribe, getFxPref, serverSnapshot);
   const name = useId();
   return (
     <fieldset className={cn("voice-ui m-0 min-w-0 border-0 p-0", className)} data-fx-control="">

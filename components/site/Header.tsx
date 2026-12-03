@@ -157,13 +157,24 @@ export default function Header() {
     setOpen(false);
   };
 
-  const afterClose = () => {
+  /**
+   * After the dialog closes. A plain dismiss lets Radix return focus to "Menu". After a link, focus
+   * moves to the target section instead, so the next Tab continues from there and not from the hero.
+   */
+  const afterClose = (e: Event) => {
     const href = pending.current;
     pending.current = null;
     if (!href) return;
+    const target = document.querySelector<HTMLElement>(href);
+    if (!target) return;
+    e.preventDefault();
     requestAnimationFrame(() => {
-      if (!document.querySelector(href)) return;
       window.history.pushState(null, "", href);
+      if (!target.hasAttribute("tabindex")) {
+        target.setAttribute("tabindex", "-1");
+        target.setAttribute("data-focus-target", "");
+      }
+      target.focus({ preventScroll: true });
       scroll.scrollTo(href);
     });
   };
@@ -179,11 +190,12 @@ export default function Header() {
             <Picto name="arcs" className="h-[0.8em] lg:col-start-3" />
           </div>
 
-          <div className="col-span-7 col-start-6 hidden items-center justify-between gap-gutter lg:flex xl:col-span-6 xl:col-start-7">
-            <nav aria-label="Principal">
-              <ul className="flex whitespace-nowrap">
+          {/* The row may wrap (never clip) when the visitor overrides text spacing — WCAG 1.4.12. */}
+          <div className="col-span-7 col-start-6 hidden min-w-0 items-center justify-between gap-gutter lg:flex xl:col-span-6 xl:col-start-7">
+            <nav aria-label="Principal" className="min-w-0">
+              <ul className="flex flex-wrap leading-tight">
                 {LINE.map((n, i) => (
-                  <li key={n.href} className="flex items-center">
+                  <li key={n.href} className="flex items-center whitespace-nowrap">
                     <a
                       href={n.href}
                       aria-current={active === n.href ? "location" : undefined}
@@ -199,7 +211,7 @@ export default function Header() {
             <a
               href="#contato"
               data-track-cta="header"
-              className="inline-flex min-h-11 items-center whitespace-nowrap decoration-2 underline-offset-[0.2em] hover:underline focus-visible:underline"
+              className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap decoration-2 underline-offset-[0.2em] hover:underline focus-visible:underline"
             >
               <Shuffle>{BRAND.primaryCta}</Shuffle>
             </a>
@@ -231,7 +243,7 @@ export default function Header() {
           className="on-lime fixed inset-0 z-[81] flex flex-col overflow-y-auto overscroll-contain outline-none lg:hidden"
         >
           <Dialog.Title className="sr-only">Menu</Dialog.Title>
-          <div className="grid-page voice-ui h-header shrink-0 items-center px-margin">
+          <div className="grid-page voice-ui sticky top-0 z-10 h-header shrink-0 items-center bg-lime px-margin">
             <div className="col-span-3 flex items-center gap-[1.1em] md:col-span-6">
               <Wordmark onClick={go("#inicio")} />
               <Picto name="arcs" className="h-[0.8em]" />

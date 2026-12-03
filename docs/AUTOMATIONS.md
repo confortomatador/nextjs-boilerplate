@@ -11,7 +11,7 @@ credenciais. Antes de divulgar o site, faça o teste ao vivo de cada conector li
 ## 1. Como funciona
 
 ```
-formulário → POST /api/contact → validação, honeypot, limite por IP
+formulário → POST /api/contact → validação, honeypot, limite por IP (melhor esforço)
            → enriquecimento (fila, tier, UTM) → conectores configurados, em paralelo
 ```
 
@@ -28,7 +28,15 @@ formulário → POST /api/contact → validação, honeypot, limite por IP
 | Nenhum sistema de registro configurado | `503 not_configured` | "Copie seu briefing" + canais |
 | Todos os configurados falharam | `502 delivery_failed` | Mesma alternativa honesta |
 | Dados inválidos | `422 invalid` + erros por campo | Erros no formulário |
-| Mais de 5 envios em 10 min do mesmo IP | `429 rate_limited` | Aviso para tentar depois |
+| Mais de 5 envios em 10 min do mesmo IP (melhor esforço, por instância) | `429 rate_limited` | Aviso para tentar depois |
+| Corpo que não é JSON, maior que 32 KB, ou pedido vindo de outro site | `400 bad_request` | Alternativa honesta |
+| Campo-armadilha preenchido (robô) | `200 {ok:true}` sem `delivered` | Alternativa honesta — o formulário só confirma quando `delivered` vem preenchido |
+
+**O limite por IP não é proteção contra abuso.** Ele vive na memória de cada instância do servidor
+(em serverless, cada instância conta sozinha) e usa o endereço informado pela plataforma
+(`x-vercel-forwarded-for` / `x-real-ip`, ou o último salto de `x-forwarded-for`). Contra spam de
+verdade é preciso um desafio anti-robô (ex.: Turnstile/hCaptcha) ou um contador compartilhado
+(ex.: Upstash/Redis) — nenhum dos dois está implementado.
 
 Os logs do servidor mostram apenas ids e estados, por exemplo
 `[contact] ok hubspot=ok sheets=http_500 slack=ok`. Nunca nome, e-mail ou mensagem.
@@ -92,6 +100,17 @@ Todas as variáveis são **somente servidor**. Depois de alterar, faça um novo 
 3. `CONTACT_WEBHOOK_SECRET` = `openssl rand -hex 32` (recomendado). O mesmo valor fica na plataforma para conferir a assinatura (seção 5).
 4. O destino precisa responder 2xx em até 8 s; qualquer outra resposta conta como falha.
 
+**Redirecionamento conta como falha.** O site não segue 301/302/303 (um redirecionamento transformaria o
+POST em um GET sem corpo e o `200` final seria contado como entrega). Configure sempre a URL final do
+webhook — sem barra a mais ou a menos, sem domínio antigo. A única exceção é o Google Sheets (Apps Script
+responde por redirecionamento, e o corpo `{"ok":true}` é conferido).
+
+**Um `2xx` do webhook só diz que a plataforma aceitou o evento.** Zapier, Make e n8n respondem antes de
+gravar no CRM/planilha (a receita `automations/n8n-lead-intake.workflow.json` responde 200 logo após
+conferir a assinatura). Se um passo seguinte falhar, o site não fica sabendo e a pessoa já viu a
+confirmação. Por isso: (a) combine o webhook com um registro direto (`sheets` ou `resend-notify`) e
+(b) ligue o fluxo de erro/alertas da plataforma.
+
 ### 3.2 HubSpot
 1. Marketing › Formulários › crie um formulário com: `email`, `firstname`, `lastname`, `company`, `phone`, `message`.
 2. `HUBSPOT_PORTAL_ID` = Hub ID; `HUBSPOT_FORM_GUID` = o GUID que aparece na URL do formulário.
@@ -114,7 +133,7 @@ Todas as variáveis são **somente servidor**. Depois de alterar, faça um novo 
 1. Verifique o domínio de envio no Resend (registros SPF e DKIM no DNS).
 2. `RESEND_API_KEY`, `CONTACT_FROM_EMAIL` (ex.: `Echo Digital <site@seudominio.com.br>`).
 3. Aviso interno: `CONTACT_NOTIFY_EMAIL` (vários, separados por vírgula). O reply-to é o e-mail do lead.
-4. Resposta automática: `CONTACT_AUTOREPLY=true`. Texto curto, em português, com a cópia do briefing. Só menciona prazo se `CONTACT_REPLY_SLA` estiver definido (ex.: `em até 2 dias úteis`) — defina apenas um prazo que a equipe cumpre.
+4. Resposta automática: `CONTACT_AUTOREPLY=true`. Texto curto e fixo, em português. **Não repete nada do que a pessoa digitou** (nome, empresa, mensagem): o endereço é informado pelo visitante e não é verificado, então o e-mail não pode servir para enviar texto de terceiros a qualquer caixa. Só menciona prazo se `CONTACT_REPLY_SLA` estiver definido (ex.: `em até 2 dias úteis`) — defina apenas um prazo que a equipe cumpre.
 5. E-mails em texto puro, sem rastreamento de abertura.
 
 **Verificar antes de ativar:** o campo de resposta usado é `reply_to` e o cabeçalho `Idempotency-Key` evita envio duplicado — confirme os dois na referência atual da API do Resend. Sem domínio verificado, o Resend só entrega para o e-mail do dono da conta.
@@ -233,7 +252,7 @@ não foram executadas: confira a função `sha256` com chave (Make) e o módulo 
 |---|---|---|---|---|---|
 | 1 | **Alerta imediato + prazo de atendimento** | Briefing aceito → mensagem no canal da fila → cronômetro de 24 h | Comercial | Primeiro retorno rápido, sem depender de alguém olhar o CRM | Alerta: pronto (`slack`). Cronômetro: fluxo n8n |
 | 2 | **Contato no CRM com estágio e tier** | Briefing aceito → criar/atualizar contato por e-mail → estágio pela fila (marca/negócios: lead comercial; creator: candidatura; esporte: Echo Sports) → tier pela verba | Comercial / Operações | Funil organizado desde o primeiro contato, sem digitação | Criação: pronto (`hubspot`, `rdstation`). Estágios: regra no CRM ou no fluxo |
-| 3 | **Resposta automática com cópia do briefing** | Briefing aceito → e-mail curto para a pessoa | Atendimento | Confirma o recebimento e reduz reenvios | Pronto (`resend-autoreply`) |
+| 3 | **Resposta automática de confirmação** | Briefing aceito → e-mail curto e fixo para a pessoa | Atendimento | Confirma o recebimento e reduz reenvios | Pronto (`resend-autoreply`) |
 | 4 | **Registro de segurança** | Briefing aceito → linha no Google Sheets ou página no Notion | Operações | Nada se perde se o CRM falhar; base para relatórios | Pronto (`sheets`, `notion`, `airtable`) |
 | 5 | **Roteamento para a caixa certa** | `routing.queue` → responsável, canal e e-mail da fila | Coordenação | Creator não cai no comercial de marcas e vice-versa | Campo pronto; regra no CRM ou no fluxo |
 | 6 | **Lembrete de 24 h sem responsável** | 24 h depois → contato sem dono no CRM? → lembrete no Slack | Coordenação | Nenhum briefing esquecido | Fluxo n8n / receita Make-Zapier |
@@ -255,9 +274,9 @@ equipe chama manualmente.
 
 ## 8. LGPD
 
-- **Base legal:** consentimento (art. 7º, I), colhido na caixa obrigatória do formulário. O texto exato viaja com o lead (`consentText`) e é gravado no HubSpot/RD como prova.
+- **Base legal:** consentimento (art. 7º, I), colhido na caixa obrigatória do formulário. O texto exato viaja com o lead (`consentText`): é gravado no HubSpot (comunicação de consentimento), enviado no payload do webhook, incluído no e-mail interno (`resend-notify`) e no corpo da página do Notion. O RD Station recebe a base legal (`consent`, `data_processing`) sem a frase; Sheets e Airtable recebem a coluna `Consentimento` (sim/não).
 - **Finalidade:** responder ao contato e conduzir a conversa comercial que ele iniciou. Nada de listas de marketing.
-- **Minimização:** só os campos do formulário, UTMs, domínio de origem e caminho da página. Sem IP, cookies ou identificadores. O Slack não recebe dados de contato por padrão.
+- **Minimização:** só os campos do formulário, UTMs, domínio de origem e caminho da página. O IP é usado apenas em memória, de forma transitória, pelo limite de envios — não é gravado nem enviado a nenhum conector. Sem cookies ou identificadores. O Slack não recebe dados de contato por padrão.
 - **Operadores:** cada conector ligado é um operador (RD Station, HubSpot, Resend, Slack, Google, Notion, Airtable, Zapier/Make/n8n). Mantenha a lista da página `/privacidade` igual à dos conectores realmente ativos, tenha contrato/DPA com cada um e considere que vários processam dados fora do Brasil (transferência internacional).
 - **Retenção:** defina um prazo (sugestão: 12 meses sem negócio em andamento) e aplique em **todos** os destinos — CRM, planilha, Notion/Airtable, caixa de e-mail, histórico do Slack e histórico de execuções da plataforma de automação (configure para não guardar dados das execuções).
 - **Pedidos do titular** (acesso, correção, exclusão): busque pelo e-mail em cada destino ativo. Na planilha, `deleteByEmail("pessoa@dominio.com")` no editor do Apps Script. Registre a data do atendimento. Prazo de referência: 15 dias.
@@ -291,4 +310,7 @@ npm test
 Roda `tests/connectors.test.ts` e `tests/route.test.ts` com o executor nativo do Node 22 (sem
 dependências novas; `tests/loader.mjs` resolve os imports TypeScript). Cobre: regras de tier e fila,
 requisição de cada conector, assinatura HMAC, política de sucesso, falhas 4xx/5xx/rede/tempo
-esgotado sem exceção, e a rota `/api/contact` (422, 429, 400, honeypot, 503, 502, 200).
+esgotado sem exceção, redirecionamento 301 como falha (e `redirect: follow` só no Sheets), resposta
+automática sem texto do visitante, prova de consentimento no e-mail interno e no Notion, cortes que não
+quebram emoji, e a rota `/api/contact` (422 incluindo e-mail em forma de lista e objetivo/verba fora da
+lista, 429 pelo salto mais próximo, 400 por tamanho em bytes / content-type / cross-site, honeypot, 503, 502, 200).

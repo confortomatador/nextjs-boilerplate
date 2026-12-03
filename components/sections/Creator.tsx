@@ -33,7 +33,7 @@ export default function Creator() {
       <Container className="pt-section">
         <Grid>
           <Col as="p" span={2} start={3} md={3} mdStart={10} className="voice-ui">
-            04 / 08 <span className="block whitespace-nowrap">Creator Economy</span>
+            04 / 08 <span className="block md:whitespace-nowrap">Creator Economy</span>
           </Col>
         </Grid>
         <Display as="h2" reveal id="creator-titulo" className="mt-[0.9em] md:mt-[1.1em]">
@@ -74,6 +74,10 @@ export default function Creator() {
 
       {/* (c) Echo OS */}
       <div id="echo-os" role="group" aria-labelledby="echo-os-titulo">
+        {/* Without JS the tabs cannot switch: show the six steps stacked. */}
+        <noscript>
+          <style>{`#echo-os [role="tabpanel"][data-state="inactive"]{display:block!important}`}</style>
+        </noscript>
         <Container className="pt-section">
           <Label className="border-b-2 pb-[0.5em]">Echo OS · automação</Label>
           <Display as="h3" reveal id="echo-os-titulo" className="mt-[0.7em] text-balance">

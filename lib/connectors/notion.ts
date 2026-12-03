@@ -16,7 +16,7 @@ import type { Connector, EnrichedLead } from "./types";
  *   tier "Tier" (select)   goal "Objetivo" (select)   budget "Verba" (select)
  *   verticals "Verticais" (multi_select)   receivedAt "Recebido em" (date)
  *   source "Origem" (rich_text)   id "ID" (rich_text)
- * The full briefing goes in the page body.
+ * The full briefing goes in the page body, followed by one paragraph with the consent sentence.
  */
 
 export const NOTION_DEFAULT_PROPS = {
@@ -37,7 +37,20 @@ export const NOTION_DEFAULT_PROPS = {
 
 type PropKey = keyof typeof NOTION_DEFAULT_PROPS;
 
-const rich = (content: string) => [{ type: "text", text: { content: content.slice(0, 2000) } }];
+const rich = (content: string) => [{ type: "text", text: { content: content.slice(0, 2000).toWellFormed() } }];
+
+/** Splits text in pieces of at most `max` UTF-16 units without ever cutting a surrogate pair in two. */
+export function chunk(text: string, max = 1900): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < text.length; ) {
+    let end = Math.min(text.length, i + max);
+    const last = text.charCodeAt(end - 1);
+    if (end < text.length && last >= 0xd800 && last <= 0xdbff) end -= 1;
+    out.push(text.slice(i, end));
+    i = end;
+  }
+  return out;
+}
 // Notion select options cannot contain commas.
 const option = (name: string) => ({ name: name.replace(/,/g, " ").slice(0, 100) });
 
@@ -63,11 +76,12 @@ export function notionPayload(l: EnrichedLead, databaseId: string, rename: Recor
   set("id", { rich_text: rich(l.id) });
 
   // Paragraph blocks hold at most 2000 characters of text each.
-  const chunks = l.briefing.match(/[\s\S]{1,1900}/g) ?? [];
+  // The last paragraph is the proof of consent (exact sentence shown next to the checkbox + when).
+  const paragraphs = [...chunk(l.briefing), `Consentimento: sim — ${l.consentText} (${l.receivedAt})`];
   return {
     parent: { database_id: databaseId },
     properties,
-    children: chunks.map((c) => ({ object: "block", type: "paragraph", paragraph: { rich_text: rich(c) } })),
+    children: paragraphs.map((c) => ({ object: "block", type: "paragraph", paragraph: { rich_text: rich(c) } })),
   };
 }
 

@@ -8,6 +8,16 @@
 export const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "http://localhost:3000";
 
+// Canonical, Open Graph, sitemap and robots are all built from SITE_URL: say so once (server/build
+// only) instead of shipping localhost URLs silently.
+if (typeof window === "undefined" && process.env.NODE_ENV === "production" && !process.env.NEXT_PUBLIC_SITE_URL) {
+  const g = globalThis as { __echoSiteUrlWarned?: boolean };
+  if (!g.__echoSiteUrlWarned) {
+    g.__echoSiteUrlWarned = true;
+    console.warn("[echo] NEXT_PUBLIC_SITE_URL is not set: canonical, Open Graph, sitemap.xml and robots.txt will point to http://localhost:3000.");
+  }
+}
+
 export const BRAND = {
   name: "Echo Digital",
   signature: "Nós fazemos sua marca ecoar.",

@@ -54,7 +54,7 @@ Layout tokens: page margin `--m` = 20px mobile → 40px ≥768; gutter 20px; 12 
 
 - **Tailwind CSS v4** (`@import "tailwindcss"` + `@theme` in `app/globals.css`). Utility classes in components; no CSS modules; `globals.css` holds only theme tokens, base, and a few motion/utility classes.
 - **Radix UI primitives** for behaviour: `@radix-ui/react-dialog` (menu), `react-accordion` (FAQ, mobile lists), `react-tabs`, `react-visually-hidden`. Styled with Tailwind. Helpers: `clsx` + `tailwind-merge` (`cn`), `class-variance-authority`.
-- **GSAP 3** (`gsap`, `@gsap/react` `useGSAP`, `ScrollTrigger`, `SplitText`) for reveals, shuffles, cursor-follow; **Lenis** for smooth scrolling (synced to ScrollTrigger).
+- **GSAP 3** (`gsap`, `@gsap/react` `useGSAP`, `SplitText`) for reveals, shuffles, cursor-follow; **Lenis** for smooth scrolling (driven by gsap's ticker). Entrances are triggered by `IntersectionObserver` (`useEnter`), so no scroll plugin is loaded.
 - Next.js 16 App Router, Server Components by default; client islands only where needed. Read `node_modules/next/dist/docs/` before using a Next API you are unsure about.
 
 ## 4. Non-negotiables carried over
@@ -79,7 +79,6 @@ components/sections/*  one file per section (default export, no props)
 components/engine/*    ResonanceEngine, SignalLabCanvas, Constellation, CaseArt (generative pieces, restyled)
 lib/connectors/*       form connectors (server-only)
 app/api/contact/route.ts
-app/preview/<name>/page.tsx   dev-only preview routes used while building (deleted at integration)
 ```
 
 Section components (default exports, no props), composed by `app/page.tsx` in this order:

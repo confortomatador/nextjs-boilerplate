@@ -16,7 +16,7 @@ export default function Lab() {
       <Container className="pt-section">
         <Grid>
           <Col as="p" span={2} start={3} md={3} mdStart={10} className="voice-ui">
-            07 / 08 <span className="block whitespace-nowrap">Echo Signal Lab</span>
+            07 / 08 <span className="block md:whitespace-nowrap">Signal Lab</span>
           </Col>
         </Grid>
         <Display as="h2" reveal id="signal-lab-titulo" className="mt-[0.9em] md:mt-[1.1em] md:max-w-[12em]">

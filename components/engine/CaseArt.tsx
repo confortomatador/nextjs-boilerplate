@@ -58,11 +58,8 @@ export default function CaseArt({ seed, sources, className }: CaseArtProps) {
       className={cn("block bg-ink", className)}
     >
       <rect width={W} height={H} fill="var(--color-ink)" />
-      <g fill="var(--color-paper)">
-        {dots.map((d, i) => (
-          <rect key={i} x={d.x} y={d.y} width={d.s} height={d.s} />
-        ))}
-      </g>
+      {/* The whole halftone is ONE path (a square per dot): ~540 nodes less per plate. */}
+      <path fill="var(--color-paper)" d={dots.map((d) => `M${d.x} ${d.y}h${d.s}v${d.s}h-${d.s}z`).join("")} />
       <g fill="none" stroke="var(--color-lime)" strokeWidth="1.5" vectorEffect="non-scaling-stroke">
         {pts.map((p, k) =>
           [34, 68, 108, 154].map((rad, j) => (

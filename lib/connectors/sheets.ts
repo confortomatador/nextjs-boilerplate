@@ -23,6 +23,8 @@ export const sheets: Connector = {
   deliver(lead, ctx) {
     const row = Object.fromEntries(Object.entries(flatRow(lead)).map(([k, v]) => [k, cell(v)]));
     return postJson(this.id, env(ctx.env, "GOOGLE_SHEETS_WEBAPP_URL"), { secret: env(ctx.env, "GOOGLE_SHEETS_SECRET"), row }, ctx, {
+      // Apps Script /exec answers through a 302 to googleusercontent; the { ok: true } body check below guards it.
+      redirect: "follow",
       accept: async (res) => {
         const data: unknown = await res.json();
         return Boolean(data && typeof data === "object" && (data as { ok?: unknown }).ok === true);

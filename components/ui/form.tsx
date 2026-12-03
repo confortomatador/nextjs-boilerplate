@@ -67,7 +67,7 @@ function FieldShell({
     <div className={cn("border-t-2 pt-[10px]", layout === "row" && "md:grid md:grid-cols-2 md:gap-x-gutter md:pt-0", wrapClassName)}>
       <label
         htmlFor={id}
-        className={cn("text-small block font-medium", layout === "row" && "md:voice-ui md:py-[max(0.3em,8px)] md:font-normal")}
+        className={cn("text-small block pb-1.5 font-medium", layout === "row" && "md:voice-ui md:py-[max(0.3em,8px)] md:font-normal")}
       >
         {label}
         {optional ? <span className="text-soft font-normal"> (opcional)</span> : null}
@@ -125,7 +125,7 @@ export function Textarea({ label, hint, error, optional, layout, wrapClassName, 
         rows={rows}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(fid, hint, error, rest["aria-describedby"])}
-        className={cn(CONTROL, "resize-none [field-sizing:content]", className)}
+        className={cn(CONTROL, "min-h-[4lh] resize-none [field-sizing:content]", className)}
         {...rest}
       />
     </FieldShell>

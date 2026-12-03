@@ -197,6 +197,11 @@ async function settle(page, max = 5000) {
   await p.locator(t('contact-next')).click();
   await p.waitForTimeout(150);
   ok('Step 3 reached', (await form.locator('[aria-current="step"]').innerText()).includes('Contato'));
+  ok('Step 3 opens clean (no errors, nothing invalid, focus on the step heading)', await p.evaluate(() => {
+    const f = document.querySelector('[data-testid="contact-form"]');
+    const visibleErr = [...f.querySelectorAll('[id^="err-"]')].filter((e) => e.textContent.trim() && e.getClientRects().length).length;
+    return visibleErr === 0 && f.querySelectorAll('[aria-invalid="true"]').length === 0 && /^H[1-6]$/.test(document.activeElement?.tagName || '');
+  }));
   await p.locator(t('contact-submit')).click();
   await p.waitForTimeout(250);
   const errCount = await form.locator('[id^="err-"]:visible').count();
@@ -362,7 +367,13 @@ async function settle(page, max = 5000) {
   ok('Static: all section text visible without any animation', hidden.length === 0, hidden.slice(0, 6).join(' | '));
   const stText = await pageText(rp);
   ok('Static: key copy present', [MISSION, VISION, 'O mundo ecoa.', 'Perguntas frequentes', ...VALUES].every((s) => stText.includes(s)));
-  ok('Static: effects control shows Estático', await rp.locator('footer input[type=radio][value=static]').isChecked());
+  // The control shows the visitor's PREFERENCE: nothing was chosen, so "Automático" is checked while
+  // the resolved mode (html[data-fx]) is static. Choosing "Automático" explicitly must not enable motion.
+  ok('Static: effects control shows Automático (preference) while data-fx is static', await rp.locator('footer input[type=radio][value=auto]').isChecked());
+  await rp.locator('footer input[type=radio][value=lite]').check({ force: true });
+  await rp.locator('footer input[type=radio][value=auto]').check({ force: true });
+  await rp.waitForTimeout(300);
+  ok('Reduced motion: choosing Automático stays static (no Lenis)', await rp.evaluate(() => document.documentElement.dataset.fx === 'static' && document.documentElement.dataset.fxPref === 'auto' && !document.documentElement.classList.contains('lenis')));
   await rp.screenshot({ path: `${SP}/shots/static.png` });
   ok('No page/console errors (static)', rerr.length === 0, rerr.join(' | ').slice(0, 600));
   await rm.close();

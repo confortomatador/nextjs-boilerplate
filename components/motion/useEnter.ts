@@ -25,6 +25,8 @@ export type EnterOptions = {
  * Shared "enter the viewport once" lifecycle used by Reveal, FadeUp, RuleDraw and Depixelate.
  * - static mode: never calls `setup` (content stays as server-rendered).
  * - `setup` is where the hidden state is applied (by JS, at runtime).
+ * - the entrance also plays as soon as focus lands inside the element (a focused control is never
+ *   left transparent), and printing restores the natural state of everything still waiting.
  * - everything is reverted on unmount and whenever the fx mode changes.
  */
 export function useEnter<T extends HTMLElement>(
@@ -46,20 +48,43 @@ export function useEnter<T extends HTMLElement>(
       if (!handle) return;
 
       let done = false;
+      let killed = false;
+      const kill = () => {
+        if (killed) return;
+        killed = true;
+        handle.kill?.();
+      };
+      const release = () => {
+        io.disconnect();
+        el.removeEventListener("focusin", fire);
+        window.removeEventListener("beforeprint", onPrint);
+      };
+      const fire = () => {
+        if (done) return;
+        done = true;
+        release();
+        handle.play();
+      };
+      /** Paper has no scroll: whatever has not entered yet is shown as it is. */
+      const onPrint = () => {
+        if (done) return;
+        done = true;
+        release();
+        kill();
+      };
       const io = new IntersectionObserver(
         (entries) => {
-          if (done || !entries.some((e) => e.isIntersecting)) return;
-          done = true;
-          io.disconnect();
-          handle.play();
+          if (entries.some((e) => e.isIntersecting)) fire();
         },
         { rootMargin: below ? margin : "0px" },
       );
       io.observe(el);
+      el.addEventListener("focusin", fire);
+      window.addEventListener("beforeprint", onPrint);
 
       return () => {
-        io.disconnect();
-        handle.kill?.();
+        release();
+        kill();
       };
     },
     { dependencies: [fx, onLoad, margin], revertOnUpdate: true },

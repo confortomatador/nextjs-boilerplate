@@ -22,13 +22,45 @@ const NODES = ORDER.map((handle, i) => {
   return { handle, a, deg: round((a * 180) / Math.PI), x: round(Math.cos(a) * R), y: round(Math.sin(a) * R), count: casesFor(handle).length };
 });
 
-const BOXES = CASES.map((c) => {
-  const mine = NODES.filter((p) => c.participants.includes(p.handle));
-  const x = mine.reduce((s, p) => s + p.x, 0) / mine.length;
-  const y = mine.reduce((s, p) => s + p.y, 0) / mine.length;
-  const k = Math.min(1, 0.56 / Math.max(0.35, Math.hypot(x, y) / R));
-  return { c, x: round(x * k), y: round(y * k), nodes: mine };
-});
+/** Cases sit on the inner ring, at the angle of the centroid of their participants. */
+const INNER = R * 0.56;
+/** Minimum angular distance between two boxes: ~38 units of arc, wider than the 30-unit box. */
+const MIN_GAP = 0.34;
+const TAU = Math.PI * 2;
+
+const BOXES = (() => {
+  const raw = CASES.map((c, i) => {
+    const mine = NODES.filter((p) => c.participants.includes(p.handle));
+    const x = mine.reduce((s, p) => s + p.x, 0) / mine.length;
+    const y = mine.reduce((s, p) => s + p.y, 0) / mine.length;
+    // A centroid at the centre has no direction: fall back to an even spread by case order.
+    const a = Math.hypot(x, y) < 1 ? (i / CASES.length) * TAU - Math.PI / 2 : Math.atan2(y, x);
+    return { c, nodes: mine, a: (a + TAU) % TAU };
+  });
+  // Deterministic relaxation: neighbours on the ring (wrapping around) push each other apart
+  // until every pair is at least MIN_GAP away. Only the angle moves; the data is untouched.
+  const ring = raw.map((b, i) => ({ i, a: b.a })).sort((p, q) => p.a - q.a || p.i - q.i);
+  const n = ring.length;
+  if (n > 1 && n * MIN_GAP < TAU) {
+    for (let pass = 0; pass < 200; pass++) {
+      let moved = false;
+      for (let k = 0; k < n; k++) {
+        const cur = ring[k];
+        const nxt = ring[(k + 1) % n];
+        const gap = nxt.a - cur.a + (k === n - 1 ? TAU : 0);
+        if (gap < MIN_GAP - 1e-6) {
+          const push = (MIN_GAP - gap) / 2;
+          cur.a -= push;
+          nxt.a += push;
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+  }
+  ring.forEach((p) => (raw[p.i].a = p.a));
+  return raw.map((b) => ({ c: b.c, nodes: b.nodes, x: round(Math.cos(b.a) * INNER), y: round(Math.sin(b.a) * INNER) }));
+})();
 
 const marker = <span aria-hidden="true" className="bg-lime mr-[0.3em] inline-block size-[0.5em] border-[1.5px] border-current" />;
 
@@ -67,7 +99,7 @@ export default function WorkGraph({ onOpenCase, className }: WorkGraphProps) {
         <div className="py-8 md:mx-auto md:max-w-[780px] md:p-[17%] xl:max-w-none">
           <svg viewBox="-232 -232 464 464" aria-hidden="true" focusable="false" className="block h-auto w-full overflow-visible font-sans">
             <circle r={R} fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 7" vectorEffect="non-scaling-stroke" />
-            <circle r={R * 0.56} fill="none" stroke="currentColor" strokeWidth="1" strokeOpacity="0.35" vectorEffect="non-scaling-stroke" />
+            <circle r={INNER} fill="none" stroke="currentColor" strokeWidth="1" strokeOpacity="0.35" vectorEffect="non-scaling-stroke" />
             <path d="M-9 -3h6v-6h6v6h6v6h-6v6h-6v-6h-6z" fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
 
             {/* edges */}
@@ -229,8 +261,6 @@ type Mode = "editorial" | "graph";
 export type WorkStageProps = {
   /** Section label, left of the mode switch ("Projetos em destaque"). */
   label: ReactNode;
-  /** Small chapter caption at the far right ("02 / 08 Echo in Action"). */
-  caption?: ReactNode;
   /**
    * The editorial rows (server-rendered). Inside them:
    * - links with `data-case="<id>"` are tracked as `project_view`;
@@ -243,7 +273,7 @@ export type WorkStageProps = {
  * Client shell of chapter 02: owns the editorial/graph mode. The editorial rows stay in the DOM in
  * both modes (hidden with the `hidden` attribute), so every case is always in the HTML.
  */
-export function WorkStage({ label, caption, children }: WorkStageProps) {
+export function WorkStage({ label, children }: WorkStageProps) {
   const [mode, setMode] = useState<Mode>("editorial");
   const top = useRef<HTMLDivElement>(null);
   const graphBtn = useRef<HTMLButtonElement>(null);
@@ -306,7 +336,6 @@ export function WorkStage({ label, caption, children }: WorkStageProps) {
     <div>
       <div ref={top} className="flex flex-wrap items-baseline justify-between gap-x-gutter md:grid md:grid-cols-12">
         <h3 className="voice-ui py-[0.25em] md:col-span-6">{label}</h3>
-        {caption ? <p className="text-small text-soft order-2 whitespace-nowrap md:order-3 md:col-span-2 md:justify-self-end">{caption}</p> : null}
         <div
           role="group"
           aria-label="Modo de visualização dos projetos"

@@ -4,7 +4,7 @@ import { EVENTS } from "@/lib/content";
 import { cn } from "@/lib/cn";
 import { Col, Container, Display, Grid, Lede, Picto, PictoBox, Section } from "@/components/ui";
 import { CursorPreview, FadeUp } from "@/components/motion";
-import CaseArt from "@/components/engine/CaseArt";
+import CaseArtClient, { CaseThumbArt } from "@/components/engine/CaseArtClient";
 import { WorkStage } from "@/components/engine/WorkGraph";
 
 const FEATURED = CASES.filter((c) => c.featured);
@@ -18,6 +18,7 @@ const ROW_TYPE = "font-display text-[clamp(2rem,6vw,6.75rem)] leading-[1.08] tra
 /**
  * Inline thumbnail of the case plate. Shown only where the cursor preview does not exist
  * (touch, lite and static modes) and never on small screens — rows read fine without it.
+ * The wrapper (and its box) is server HTML; the plate itself is drawn on the client, only where shown.
  */
 function Thumb({ c, className }: { c: CaseStudy; className?: string }) {
   return (
@@ -28,7 +29,7 @@ function Thumb({ c, className }: { c: CaseStudy; className?: string }) {
         className,
       )}
     >
-      <CaseArt seed={c.participants.join("|")} sources={c.participants.length} className="size-full" />
+      <CaseThumbArt seed={c.participants.join("|")} sources={c.participants.length} className="size-full" />
     </span>
   );
 }
@@ -72,7 +73,7 @@ export default function Work() {
       <Container>
         <Grid>
           <Col as="p" span={2} start={3} md={3} mdStart={10} className="voice-ui">
-            02 / 08 <span className="block whitespace-nowrap">Echo in Action</span>
+            02 / 08 <span lang="en" className="block md:whitespace-nowrap">Echo in Action</span>
           </Col>
         </Grid>
         <Grid className="mt-[2.2rem] gap-y-[2em] md:mt-[3.4rem]">
@@ -91,7 +92,7 @@ export default function Work() {
 
         <div className="pt-section-half">
           <WorkStage label="Projetos em destaque">
-            <CursorPreview previews={CASES.map((c) => <CaseArt key={c.id} seed={c.participants.join("|")} sources={c.participants.length} />)}>
+            <CursorPreview previews={CASES.map((c) => <CaseArtClient key={c.id} seed={c.participants.join("|")} sources={c.participants.length} />)}>
               <ul className="border-b-2">
                 {FEATURED.map((c) => (
                   <li key={c.id} id={c.id} data-testid="work-row" data-preview={previewKey(c)} className="relative scroll-mt-[30vh] border-t-2">

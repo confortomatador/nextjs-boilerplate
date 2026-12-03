@@ -52,7 +52,6 @@ export const metadata: Metadata = {
     "marca própria com creators",
     "social commerce",
   ],
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     locale: "pt_BR",
@@ -100,8 +99,12 @@ const jsonLd = {
   ],
 };
 
-/** Runs before paint: restores the visitor's effects preference and flags JS. */
-const bootScript = `(function(){var d=document.documentElement;d.classList.add('js');try{var f=localStorage.getItem('echo-fx');if(f==='full'||f==='lite'||f==='static'){d.dataset.fx=f;return}}catch(e){}d.dataset.fx=matchMedia('(prefers-reduced-motion: reduce)').matches?'static':'auto'})();`;
+/**
+ * Runs before paint: flags JS, restores the visitor's effects preference (data-fx-pref = the choice,
+ * data-fx = the resolved mode) and notes the first scroll/pointer/key input (data-touched), so the
+ * deep-link correction in SmoothScroll never moves a page the visitor has already started to use.
+ */
+const bootScript = `(function(){var d=document.documentElement;d.classList.add('js');var u=function(){d.dataset.touched='1'};['wheel','touchstart','pointerdown','keydown'].forEach(function(t){addEventListener(t,u,{once:true,passive:true})});try{var f=localStorage.getItem('echo-fx');if(f==='full'||f==='lite'||f==='static'){d.dataset.fxPref=f;d.dataset.fx=f;return}}catch(e){}d.dataset.fxPref='auto';d.dataset.fx=matchMedia('(prefers-reduced-motion: reduce)').matches?'static':'auto'})();`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
