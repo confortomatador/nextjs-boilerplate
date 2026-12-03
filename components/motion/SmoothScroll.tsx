@@ -34,9 +34,11 @@ export function useScrollControl(): ScrollControl {
  * settled the layout (webfont metrics, the Constellation opening its first panel on desktop), so the
  * target can end up hundreds of px away. While the page is still settling — and only until the
  * visitor touches the scroll — the target is put back under the header whenever it drifts.
- * Lenis applies `scroll-padding-top` itself. Returns the cleanup.
+ * With Lenis the jump goes through it (it applies `scroll-padding-top` itself); on the native path
+ * (touch, lite, static) it is an instant `window.scrollTo`, which also cancels the browser's own CSS
+ * smooth scroll towards the position the target had before the layout settled. Returns the cleanup.
  */
-function landOnHash(lenis: Lenis): () => void {
+function landOnHash(lenis: Lenis | null): () => void {
   let el: HTMLElement | null = null;
   try {
     const id = decodeURIComponent(window.location.hash.slice(1));
@@ -54,7 +56,10 @@ function landOnHash(lenis: Lenis): () => void {
 
   const land = () => {
     if (!alive || !target.isConnected) return;
-    if (Math.abs(target.getBoundingClientRect().top - ANCHOR_OFFSET) > 4) lenis.scrollTo(target, { immediate: true, force: true });
+    const top = target.getBoundingClientRect().top;
+    if (Math.abs(top - ANCHOR_OFFSET) <= 4) return;
+    if (lenis) lenis.scrollTo(target, { immediate: true, force: true });
+    else window.scrollTo({ top: Math.max(0, top + window.scrollY - ANCHOR_OFFSET), behavior: "instant" });
   };
   /** Two frames: let the layout that triggered us be painted first. */
   const soon = () => {
@@ -101,7 +106,8 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
   const lenisRef = useRef<Lenis | null>(null);
 
   useEffect(() => {
-    if (!enabled) return;
+    // Native scrolling (touch, lite, static): only the deep-link landing needs a hand.
+    if (!enabled) return landOnHash(null);
     const lenis = new Lenis({
       autoRaf: false,
       lerp: 0.11,

@@ -51,7 +51,9 @@ function H1Box({ cells, sup, className }: { cells: (string | string[])[]; sup?: 
  *
  * Short viewports (`short:` ≤700px high phones, `squat:` ≤480px high, i.e. landscape phones) drop the
  * instruction small print and the counters and tighten the stack, so the H1 and the primary CTA
- * stay inside the first screen.
+ * stay inside the first screen. Short desktop windows (`low:` ≥768px wide, 481–720px high) keep everything
+ * and only give up the free band's minimum height (224 → 64px), which is what pushed the H1 and
+ * the CTAs below the fold at 1280×600 / 1920×600; the engine scales its reticle to the band.
  *
  * `data-engine-clear` keeps the network out from under the type; `data-engine-anchor` is the free
  * band the engine's voice is centred in.
@@ -83,7 +85,7 @@ export default function Hero() {
       </Container>
 
       {/* The free band: the engine's voice lives here */}
-      <div data-engine-anchor aria-hidden="true" className="min-h-20 flex-1 short:min-h-4 md:min-h-56 squat:min-h-2!" />
+      <div data-engine-anchor aria-hidden="true" className="min-h-20 flex-1 short:min-h-4 md:min-h-56 low:min-h-16! squat:min-h-2!" />
 
       {/* H1 bottom-left, calls to action on its baseline */}
       <Container className="grid-page items-end gap-y-4 pb-4 short:gap-y-2 short:pb-3 md:gap-y-5 md:pb-8 squat:gap-y-1! squat:pb-2!">

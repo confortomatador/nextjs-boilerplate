@@ -25,8 +25,11 @@ export default function Contact() {
         </Grid>
 
         <div className="mt-[2.6rem] border-t-2 pt-[0.9rem] md:mt-[4rem] md:pt-[1.1rem]">
+          {/* "começa aqui." is kept together with a no-break space, not `whitespace-nowrap`: a nowrap box
+              cannot shrink, and with visitor text spacing (WCAG 1.4.12) it was wider than a 320–360px
+              screen. The display voices break it only when the pair does not fit a line on its own. */}
           <Display as="h2" size="mega" reveal id="contato-titulo">
-            <PictoBox cells={["08", ["Next", "Echo"]]} className="text-[0.78em]" /> O próximo grande eco <em className="whitespace-nowrap">começa aqui.</em>
+            <PictoBox cells={["08", ["Next", "Echo"]]} className="text-[0.78em]" /> O próximo grande eco <em>começa{"\u00A0"}aqui.</em>
             <Picto name="arcs" sup />
           </Display>
         </div>

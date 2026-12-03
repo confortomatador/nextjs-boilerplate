@@ -203,6 +203,35 @@
 /* Short viewports (hero only): small phones in portrait, and phones in landscape. */
 @custom-variant short (@media (max-height: 700px) and (max-width: 767px));
 @custom-variant squat (@media (max-height: 480px));
+/* Short desktop / tablet-landscape windows (hero only): 768px and wider, 481–720px high (below that it is `squat`). */
+@custom-variant low (@media (min-width: 48rem) and (min-height: 481px) and (max-height: 720px));
+
+/* Constellation rows (components/engine/Constellation.tsx). The server HTML always has the first row
+   open; below 1024px that only counts once the visitor has chosen a row (`data-chosen="true"` on the
+   accordion root), so the server and the hydrated layout agree at every width.
+   `vt-open`: inside a trigger that shows as open. `vt-shut`: a panel that must be hidden (JS only). */
+@custom-variant vt-open {
+  @media (min-width: 64rem) {
+    :where([data-vt][data-state="open"]) & {
+      @slot;
+    }
+  }
+  @media (max-width: 63.999rem) {
+    :where([data-chosen="true"] [data-vt][data-state="open"]) & {
+      @slot;
+    }
+  }
+}
+@custom-variant vt-shut {
+  :where(.js) &[data-state="closed"] {
+    @slot;
+  }
+  @media (max-width: 63.999rem) {
+    :where(.js [data-chosen="false"]) & {
+      @slot;
+    }
+  }
+}
 
 @utility on-ink {
   --soft: var(--color-paper-soft);
@@ -255,8 +284,14 @@
   }
 }
 
-/* The two voices, as one class each. */
+/* The two voices, as one class each.
+   Display text is set huge, so one long word ("Representatividade", "Conectamos.") is wider than a
+   320–360px screen once the visitor widens letter spacing (WCAG 1.4.12). `overflow-wrap: break-word`
+   lets such a word break instead of pushing the page sideways; it only ever acts on a word that
+   does not fit a line by itself, so the default layout is untouched. It cannot break inside
+   `white-space: nowrap` — in display text keep words together with a no-break space instead. */
 @utility voice-mega {
+  overflow-wrap: break-word;
   font-family: var(--font-display);
   font-size: var(--text-mega);
   line-height: var(--text-mega--line-height);
@@ -264,6 +299,7 @@
   font-weight: 400;
 }
 @utility voice-display {
+  overflow-wrap: break-word;
   font-family: var(--font-display);
   font-size: var(--text-display);
   line-height: var(--text-display--line-height);

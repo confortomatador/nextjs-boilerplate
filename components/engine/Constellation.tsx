@@ -8,6 +8,10 @@
  *            selected (the first by default); arrows / Home / End select and move focus.
  *   <1024px  the diagram sits small above the list (chosen node faces down); rows are a collapsible
  *            accordion, none open until the visitor chooses.
+ * The server cannot know the viewport, so its HTML is the desktop one (first row open). Whether an
+ * open row LOOKS open is therefore decided in CSS (`vt-open` / `vt-shut`, globals.css): below 1024px
+ * it also needs `data-chosen="true"` on the root. Server and hydrated layouts have the same height
+ * at every width — no layout shift when React takes over.
  * The rotation is a CSS transition, so html[data-fx="static"] and reduced motion get the end state.
  */
 import * as A from "@radix-ui/react-accordion";
@@ -347,6 +351,8 @@ export default function Constellation() {
           if (i >= 0) choose(i, "row");
           else if (!desktop) setState((s) => ({ ...s, closed: true }));
         }}
+        // Below 1024px an open row only shows as open once the visitor has chosen it (see the header comment).
+        data-chosen={state.touched ? "true" : "false"}
         className="col-span-4 border-b-2 md:col-span-12 lg:col-span-6 lg:col-start-7"
       >
         {VERTICALS.map((v, i) => (
@@ -358,6 +364,7 @@ export default function Constellation() {
                     triggers.current[i] = el;
                   }}
                   data-testid="vertical-trigger"
+                  data-vt=""
                   // Radix only sets aria-controls while open; the panels are always in the DOM, so keep it.
                   aria-controls={`${uid}-${v.id}`}
                   onKeyDown={(e) => onKey(e, i)}
@@ -365,21 +372,21 @@ export default function Constellation() {
                 >
                   <span className="text-soft w-(--num) shrink-0 tabular-nums">{v.number}</span>
                   <span className="min-w-0 flex-1 pr-gutter">
-                    <span className="block transition-transform duration-500 ease-echo group-hover/vt:translate-x-[0.3em] group-data-[state=open]/vt:translate-x-0">
+                    <span className="block transition-transform duration-500 ease-echo group-hover/vt:translate-x-[0.3em] vt-open:translate-x-0">
                       {v.name}
                     </span>
-                    <span className="text-small text-soft mt-[0.35em] block max-w-[34em] text-pretty group-data-[state=open]/vt:hidden">{v.line}</span>
+                    <span className="text-small text-soft mt-[0.35em] block max-w-[34em] text-pretty vt-open:hidden">{v.line}</span>
                   </span>
                   <span className="flex shrink-0 items-center gap-[0.55em]">
                     <span
                       aria-hidden="true"
-                      className="flex size-[1.3em] items-center justify-center border-2 transition-colors duration-300 group-hover/vt:bg-lime group-focus-visible/vt:bg-lime group-data-[state=open]/vt:bg-lime"
+                      className="flex size-[1.3em] items-center justify-center border-2 transition-colors duration-300 group-hover/vt:bg-lime group-focus-visible/vt:bg-lime vt-open:bg-lime"
                     >
                       <Motif motif={v.motif} className="h-[0.74em] align-top" />
                     </span>
                     <Picto
                       name="plus"
-                      className="h-[0.62em] transition-transform duration-500 ease-echo group-data-[state=open]/vt:rotate-45 lg:hidden"
+                      className="h-[0.62em] transition-transform duration-500 ease-echo vt-open:rotate-45 lg:hidden"
                     />
                   </span>
                 </A.Trigger>
@@ -390,7 +397,9 @@ export default function Constellation() {
               id={`${uid}-${v.id}`}
               data-testid="vertical-panel"
               // Closed panels stay in the HTML; they are only hidden once JS is running (html.js).
-              className="overflow-hidden data-[state=open]:animate-accordion-down in-[.js]:data-[state=closed]:hidden"
+              // The opening animation is for rows the visitor chose: on the server-rendered open row it
+              // would run before hydration with no measured height (the panel sat at 0 and then jumped).
+              className="overflow-hidden in-data-[chosen=true]:data-[state=open]:animate-accordion-down vt-shut:hidden"
             >
               <Panel v={v} />
             </A.Content>

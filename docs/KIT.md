@@ -138,7 +138,7 @@ Other children are laid out normally (the block is `relative`): position overlay
 
 | Component | Renders | Notes |
 |---|---|---|
-| `<Display as="h2" size="display"｜"mega" reveal delay={0}>` | `voice-display` / `voice-mega` + `text-pretty` | `reveal` = line-by-line mask on enter. **Never `reveal` the hero H1.** Default tag `p`. |
+| `<Display as="h2" size="display"｜"mega" reveal delay={0}>` | `voice-display` / `voice-mega` + `text-pretty` | `reveal` = line-by-line mask on enter. **Never `reveal` the hero H1.** Default tag `p`. Both voices carry `overflow-wrap: break-word` (a word wider than the line breaks instead of overflowing when the visitor widens text spacing); it cannot act inside `whitespace-nowrap`, so keep display words together with a no-break space (`{"\u00A0"}`) or wrap only the last letter + picto. |
 | `<Lede as>` | `voice-ui` | ledes, big labels |
 | `<Body as>` | `text-body max-w-[40em]` | paragraphs; `className="max-w-none"` to release |
 | `<Small as>` | `text-small text-soft` | captions, small print |
@@ -373,7 +373,7 @@ useEnter(ref, setup, { onLoad?, margin? })      // "enter once" lifecycle used b
 
 ### `SmoothScroll` (already mounted in `app/layout.tsx` — do not mount again)
 Lenis driven by gsap's ticker (no ScrollTrigger: entrances use `IntersectionObserver` through `useEnter`). Active only when `useRichFx()`; touch, lite and static scroll natively.
-Deep links on load (`/#contato`) are re-landed under the header while the page settles, until the visitor scrolls.
+Deep links on load (`/#contato`) are re-landed under the header while the page settles, until the visitor scrolls — through Lenis when it is active, with an instant `window.scrollTo` on the native path (touch, lite, static).
 Anchor links (`<a href="#contato">`) work in every mode and land below the fixed header (`scroll-padding-top`).
 Menu dialog: call `useScrollControl().stop()` on open and `.start()` on close (no-op without Lenis; Radix Dialog locks native scroll itself),
 and put `data-lenis-prevent` on any scrollable element inside the dialog. Programmatic: `scrollTo("#contato")`, `scrollTo(0, { immediate: true })`.

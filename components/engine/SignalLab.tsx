@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ComponentPropsWithoutRef, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentPropsWithoutRef, type FormEvent, type ReactNode } from "react";
 import { hashString, rng } from "@/lib/seed";
 import { track } from "@/lib/track";
 import { cn } from "@/lib/cn";
@@ -265,7 +265,21 @@ export type SignalLabProps = {
   disclaimer?: ReactNode;
 };
 
+/** Below this width the full placeholder does not fit the field at the UI type size (it is cut at 320–360px). */
+const NARROW = "(max-width: 399.98px)";
+function subscribeNarrow(cb: () => void) {
+  const mq = window.matchMedia(NARROW);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+
 export default function SignalLab({ intro, privacy, disclaimer }: SignalLabProps) {
+  // A placeholder cannot be swapped in CSS. The server renders the long one; it has no effect on layout.
+  const narrow = useSyncExternalStore(
+    subscribeNarrow,
+    () => window.matchMedia(NARROW).matches,
+    () => false,
+  );
   const canvas = useRef<HTMLCanvasElement>(null);
   const fonts = useRef<Fonts>({ sans: "sans-serif", mono: "monospace" });
   const time = useRef(0);
@@ -506,7 +520,7 @@ export default function SignalLab({ intro, privacy, disclaimer }: SignalLabProps
               autoCapitalize="words"
               spellCheck={false}
               enterKeyHint="go"
-              placeholder="Uma marca, uma palavra, uma ideia"
+              placeholder={narrow ? "Marca, palavra ou ideia" : "Uma marca, uma palavra, uma ideia"}
               onChange={(e) => {
                 setName(e.target.value);
                 if (error) setError("");

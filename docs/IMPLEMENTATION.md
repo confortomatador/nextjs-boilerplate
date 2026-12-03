@@ -57,7 +57,7 @@ Decisões desta rodada que tocam o contrato:
 | 08 | The Next Echo | `Contact`, `Faq` | `#contato`, `#faq` | Briefing em 3 passos, canais, 9 perguntas frequentes (+ JSON-LD) |
 
 Outras páginas: `/privacidade` (texto-base LGPD, `[NEEDS INPUT]`), 404 (`app/not-found.tsx`, `noindex`,
-sem canonical), imagem Open Graph (`app/opengraph-image.tsx`).
+sem canonical, com `og:title` / `twitter:title` / descrição próprios e sem `og:url`), imagem Open Graph (`app/opengraph-image.tsx`).
 
 Pastas: `components/ui` (primitivos), `components/motion` (SmoothScroll, Reveal, FadeUp, RuleDraw,
 Shuffle, Marquee, CursorPreview, Depixelate, hooks), `components/site` (Header + menu, Footer,
@@ -71,9 +71,9 @@ Todo o texto vem de `lib/brand.ts`, `lib/content.ts`, `lib/verticals.ts`, `lib/c
 
 | Experiência | Arquivo | Notas |
 |---|---|---|
-| **Echo Resonance Engine** (hero) | `components/engine/ResonanceEngine.tsx`, `HeroStats.tsx`, `SignalButton.tsx` | Canvas 2D. Níveis `ultra / balanced / lite / static` escolhidos por capacidade do aparelho e tempo de quadro; em `static` desenha um quadro só. O canvas e os contadores são decorativos para leitores de tela; o botão "Emitir um sinal" confirma cada toque numa região `role="status"` ("Sinal emitido."). |
+| **Echo Resonance Engine** (hero) | `components/engine/ResonanceEngine.tsx`, `HeroStats.tsx`, `SignalButton.tsx` | Canvas 2D. A mira da voz (cruz, anel segmentado, eixo) é reduzida conforme o espaço livre entre os textos e não é desenhada quando sobram menos de ~22 px para cada lado; os anéis de sinal ficam mais fracos quanto mais estreita a faixa livre. Níveis `ultra / balanced / lite / static` escolhidos por capacidade do aparelho e tempo de quadro; em `static` desenha um quadro só. O canvas e os contadores são decorativos para leitores de tela; o botão "Emitir um sinal" confirma cada toque numa região `role="status"` ("Sinal emitido."). |
 | **Grafo de projetos** | `components/engine/WorkGraph.tsx` | Participantes num anel, cases como caixas numeradas no anel interno. As caixas são distribuídas por ângulo com afastamento mínimo (0,34 rad), então os dez números ficam sempre legíveis. O SVG é decorativo; a lista de participantes e a saída ao vivo carregam a mesma informação. |
-| **Echo Constellation** | `components/engine/Constellation.tsx` | Diagrama + accordion Radix de 7 verticais. No celular, ao abrir uma linha a de cima fecha; a linha escolhida é trazida de volta para baixo do cabeçalho se sair da tela (conferido de novo ao fim da animação). Sem JS os 7 painéis ficam abertos. |
+| **Echo Constellation** | `components/engine/Constellation.tsx` | Diagrama + accordion Radix de 7 verticais. No celular, ao abrir uma linha a de cima fecha; a linha escolhida é trazida de volta para baixo do cabeçalho se sair da tela (conferido de novo ao fim da animação). Sem JS os 7 painéis ficam abertos. O HTML do servidor é sempre o do desktop (primeira linha aberta); abaixo de 1024 px uma linha só **aparece** aberta depois que o visitante a escolhe (`data-chosen` na raiz + variantes `vt-open` / `vt-shut` em `globals.css`), então a altura do servidor e a do cliente são iguais em qualquer largura. A animação de abertura só vale para linhas escolhidas. |
 | **Echo OS** | `components/engine/EchoOS.tsx` | Tabs Radix sobre um console (mídia escura), rotulado "Demonstração · dados de exemplo". Sem JS as seis etapas aparecem empilhadas (`<noscript>` em `Creator.tsx`). |
 | **Echo Signal Lab** | `components/engine/SignalLab.tsx` | Tudo no navegador; o texto digitado não é enviado. Determinístico (mesmo nome → mesmo sinal). Cada geração é anunciada na região `aria-live` ("Sinal #… gerado. Frequência…"). |
 | **Placas dos cases** | `components/engine/CaseArt.tsx`, `CaseArtClient.tsx` | SVG generativo determinístico; o reticulado é **um** `<path>`. As placas (preview do cursor e miniaturas) são desenhadas só no cliente, onde aparecem, e não entram no HTML do servidor. |
@@ -84,9 +84,11 @@ Todo o texto vem de `lib/brand.ts`, `lib/content.ts`, `lib/verticals.ts`, `lib/c
 "Automático" com `prefers-reduced-motion` resolve para `static` — no script de boot (`app/layout.tsx`)
 e em `setFx` (`lib/fx.ts`), de forma idêntica.
 
-**Links com hash no carregamento** (`/#contato`). Com Lenis ativo, `SmoothScroll` recoloca o alvo sob
-o cabeçalho enquanto a página assenta (fontes, hidratação), por até 2,5 s após o `load`, e desiste
-no primeiro gesto do visitante (o script de boot marca `data-touched` já antes da hidratação).
+**Links com hash no carregamento** (`/#contato`). `SmoothScroll` recoloca o alvo sob o cabeçalho
+enquanto a página assenta (fontes, hidratação), por até 2,5 s após o `load`, e desiste no primeiro
+gesto do visitante (o script de boot marca `data-touched` já antes da hidratação). Vale nos dois
+caminhos: com Lenis (pelo próprio Lenis) e com rolagem nativa — toque, `lite`, `static` — por um
+`window.scrollTo` instantâneo, que também interrompe a rolagem suave do navegador.
 
 ## 5. Formulário, conectores e automações
 
@@ -184,36 +186,51 @@ o controle de efeitos agora deve mostrar "Automático" (a preferência) com `dat
 continuar estático ao escolher "Automático" de novo; e o passo 3 deve abrir sem erros, sem
 `aria-invalid` e com foco no título.
 
-Verificação dirigida das correções desta rodada (script fora do repositório, 88 verificações, 88
-passaram), com os números medidos:
+Verificação dirigida das correções (script fora do repositório, 88 verificações, 88 passaram;
+reexecutado no build final desta rodada com o mesmo resultado), com os números medidos. As linhas
+sobre links com hash, altura servidor × cliente, hero, mira, Signal Lab, LCP / CLS, espaçamento de
+texto em 320–390 px e 404 vêm de scripts próprios da última rodada:
 
 | Área | Medido |
 |---|---|
-| Documento da home | **479.314 bytes** (73.582 gzip); antes das correções: 1.826.480 / 259.248 |
+| Documento da home | **478.897 bytes** (73.773 com o gzip do servidor) no build final; antes das correções de peso: 1.826.480 / 259.248 |
 | Elementos no DOM após carregar | 2.712 (390 px, toque) · 2.849 (1440 px) · 2.838 (1024 px, toque, com as 10 miniaturas) |
 | `requestAnimationFrame` em 2 s parado no fim da página | 0 em modo estático (desktop e celular); 120 em auto no desktop (o ticker que move o Lenis) |
-| Links com hash | 35 carregamentos (7 âncoras × 5, contextos novos, 1440×900): todos com o alvo a 80 ± 4 px; a roda do mouse cancela a correção |
-| Hero em telas baixas | 320×568, 360×640, 390×640, 344×700, 667×375 e 844×390: altura do hero = altura da tela, H1 e os dois CTAs dentro da primeira tela; 390×844, 768×1024, 1440×900 e 1440×700 sem mudança |
+| Links com hash | contextos novos, alvo medido 3,5 s após o `load`, 8 âncoras em rodízio (`sports`, `signal-lab`, `contato`, `faq`, `echo-os`, `solucoes`, `projetos`, `sobre`). **Toque 390×844, CPU 4–8×: 40 de 40 a 80 px exatos. Desktop 1440×900 com Lenis: 20 de 20 a 80 px.** `prefers-reduced-motion` no toque: 5 de 5. Antes: 8 de 47 cargas no toque terminavam 637 px fora e as demais a 122 px |
+| Altura servidor × cliente | altura de cada seção amostrada a cada quadro desde o primeiro layout: nenhuma muda depois de o HTML estar completo, em 390×844 (antes: `#solucoes` 2945 → 2228, −717 px após a hidratação) e em 1440×900 (antes: `#solucoes` 2143 → 2575, +432 px, o painel aberto ficava com altura 0 até a hidratação) |
+| Cancelamento da correção de hash (toque) | com a ancoragem de rolagem desligada e um espaçador de 600 px inserido acima do alvo: sem gesto, o alvo volta a 80 px (4 de 4); depois de um toque, a página fica onde está (4 de 4) |
+| Hero em telas baixas | altura do hero = altura da tela, H1 e os dois CTAs dentro da primeira tela em 320×568, 360×640, 390×640, 344×700, 667×375, 844×390, **1024×560, 1024×600, 1280×600, 1366×650, 1920×600**, e também 390×844, 768×1024, 1024×768, 1280×720, 1366×768, 1440×700, 1440×900, 1920×1080. Antes: 1024×560/600 (608 px), 1280×600 (648), 1366×650 (662) e 1920×600 (698) passavam da tela |
+| Mira do Resonance Engine | capturas em 320×568 e 667×375, paradas e com um sinal a 0,45 s do disparo: a mira cabe na faixa livre (reduzida em 320×568) e não encosta na linha "Emitir um sinal" nem no H1; o anel do sinal cruza o texto bem mais fraco. Conferido a olho, não por medição de pixels |
+| Campo do Signal Lab | texto de exemplo medido contra a largura útil do campo: cabe em 320, 360, 390, 399 ("Marca, palavra ou ideia", 192 px), 400, 430 e 1440 px (texto completo) |
+| LCP / CLS (local) | Playwright + `PerformanceObserver`, build de produção em `localhost`, **rede sem limitação**, 7 cargas por cenário. Nesta rodada: desktop 1440×900 LCP mediana **116 ms** (84–136); celular 390×844 com CPU 4× LCP mediana **212 ms** (184–232); CLS **0** em todas. Medição anterior no mesmo ambiente: 108 ms e 172 ms, CLS 0. O elemento LCP é o H1 no desktop e o parágrafo de abertura do hero no celular; os dois têm `opacity: 1`, sem `transform`, `clip-path` ou animação já no primeiro quadro. **Não são números de Lighthouse nem de campo** |
 | Grafo | dez caixas 01–10, nenhuma interseção, em 1280, 1440 e 2560 px |
 | "Criamos. / Captamos. Conectamos." | quebra forçada após a primeira palavra em 768, 1024, 1280, 1440, 1920 e 2560 px; quebra livre em 390 px |
 | Blocos com entrada animada | 0 títulos e 0 links com `visibility:hidden`; mesma quantidade de paradas de Tab no `<main>` em modo padrão e estático (73 em 1440 px, 68 em 390 px); nada transparente após `beforeprint` |
 | Accordion de verticais | linha aberta permanece visível e com foco em 390×844 (animado, estático e por toque), 640×450 e 1440×900 |
 | Menu no celular | "Fechar" continua na tela com o painel rolado até o fim (320×568, 390×844, 844×390); depois de um link, o foco vai para a seção e o próximo Tab fica dentro dela; Escape devolve o foco a "Menu" |
-| Espaçamento de texto (WCAG 1.4.12) | sem rolagem horizontal e CTA do cabeçalho dentro da tela em 390, 1024, 1280 e 1440 px; layout padrão do rodapé e da navegação inalterado em 1024, 1440, 1920 e 2560 px |
+| Espaçamento de texto (WCAG 1.4.12) | sem rolagem horizontal e CTA do cabeçalho dentro da tela em 390, 1024, 1280 e 1440 px; layout padrão do rodapé e da navegação inalterado em 1024, 1440, 1920 e 2560 px. **320, 344, 360, 375 e 390 px**: `scrollWidth` amostrado a cada quadro durante a rolagem da página inteira, com o estilo aplicado antes e depois do carregamento — nunca passa da largura da tela (antes: 367 px em 320, 344 e 360). Havia três causas: "Representatividade" (título de valor em `#sobre`), "começa aqui." (`nowrap` em `#contato`) e "Conectamos." (`nowrap` em `#solucoes`). No layout padrão nenhuma palavra de título é partida (333 palavras conferidas em 320, 344, 360, 390, 768, 1024 e 1440 px) |
 | Sem JavaScript | as 6 etapas do Echo OS visíveis; com JS, exatamente 1 |
 | Formulário | caminho do campo-armadilha preenchido no navegador: resposta `200 {ok:true}` e a interface mostra a alternativa, nunca "Sinal recebido" |
-| Metadados | `/privacidade` com `og:url`, `og:title` e canonical próprios; 404 sem canonical e com `noindex` |
+| Metadados | `/privacidade` com `og:url`, `og:title` e canonical próprios; 404 (status 404) com título, descrição, `og:title` e `twitter:title` "Página não encontrada \| Echo Digital", `noindex, follow`, sem `og:url` e sem canonical; a home mantém os seus |
 
 As áreas alteradas foram recapturadas e conferidas a olho (hero em telas baixas, título de
-capacidades, grafo, bloco "Pessoas", rodapé, menu, formulário, miniaturas em tablet).
+capacidades, grafo, bloco "Pessoas", rodapé, menu, formulário, miniaturas em tablet). Na última
+rodada: hero em 320×568, 667×375, 1024×560, 1280×600, 1920×600, 1440×900 e 390×844; título de
+capacidades em 320 px com e sem o espaçamento forçado; campo do Signal Lab em 320 px. Os scripts
+dessas medições ficam fora do repositório; só `scripts/qa-functional.cjs` é versionado.
 
 ## 7. O que NÃO foi testado
 
 - **Nenhum conector contra o serviço real.** Não há credenciais nem acesso de rede a esses
   fornecedores neste ambiente; os testes usam `fetch` simulado. A reação do Notion/Airtable/HubSpot a
   cada payload só se confirma com um envio ao vivo (lista em `docs/AUTOMATIONS.md` §9).
-- **Lighthouse / Core Web Vitals neste build.** Não foram medidos depois das correções. O ganho de
-  peso do documento está medido em bytes e nós; o efeito em LCP, CLS e pontuação não.
+- **Lighthouse neste build.** Não foi executado. Os únicos números de desempenho são os de LCP e
+  CLS da tabela acima: Playwright no build de produção local, rede sem limitação, CPU 4× só no
+  cenário de celular. Não há pontuação, TBT, INP nem medição com rede 4G simulada, e nenhum dado de
+  campo.
+- **Rolagem por toque real durante o carregamento.** O cancelamento da correção de hash foi
+  verificado com um toque sintético e um deslocamento forçado de layout, não com um dedo
+  arrastando a página num aparelho.
 - **Leitores de tela reais** (NVDA, JAWS, VoiceOver, TalkBack). As regiões ao vivo, o foco e a árvore
   de acessibilidade foram conferidos pelo DOM, não por voz.
 - **Auditoria automática de acessibilidade (axe) e de contraste** não foram reexecutadas nesta rodada.
@@ -226,6 +243,13 @@ capacidades, grafo, bloco "Pessoas", rodapé, menu, formulário, miniaturas em t
 
 ## 8. Limitações conhecidas
 
+0. **Troca de fonte em rede lenta.** Com rede limitada (150 ms de latência, 1,6 Mbps) o documento
+   encolhe quando as webfonts substituem as fontes de reserva, cerca de 1,2 s após a navegação:
+   −514 px a 390×844 e −144 px a 1440×900. CLS medido nesses casos: 0 no celular, 0,002 a 1440×900 e
+   0,016–0,033 em cargas com âncora a 1280×720 (dentro da meta de 0,1). As âncoras continuam
+   terminando no alvo (25/25). Sem limitação de rede não há mudança de altura. Ajustar as métricas
+   das fontes de reserva resolveria e não foi feito. A página 404 também sai com a tag `robots`
+   duplicada (as duas com `noindex`).
 1. **Limite de envios por instância.** Para proteção real: desafio anti-robô (Turnstile/hCaptcha) ou
    contador compartilhado (Upstash/Redis). Nenhum está implementado.
 2. **Campo-armadilha chama-se `website`.** Um preenchimento automático pode ativá-lo; nesse caso o
@@ -235,14 +259,23 @@ capacidades, grafo, bloco "Pessoas", rodapé, menu, formulário, miniaturas em t
    hidratação; o motor do Signal Lab continua pré-renderizado de propósito.
 4. **Miniaturas dos cases dependem de JS.** São decorativas (`aria-hidden`); sem JS a linha do case
    fica igual, só sem a miniatura.
-5. **A primeira vertical abre após a hidratação no desktop**, o que muda a altura da página. A
-   correção de hash compensa isso; o efeito em CLS não foi medido.
+5. **Constellation antes da hidratação, abaixo de 1024 px.** As alturas já coincidem, mas o
+   diagrama vem do servidor com a primeira vertical destacada em lima e perde o destaque quando o
+   React assume (é só cor, fica abaixo da dobra). O `aria-expanded` da primeira linha também é
+   `true` no HTML do servidor e passa a `false` na hidratação.
 6. **Com espaçamento de texto forçado**, a navegação do cabeçalho quebra em duas linhas e passa da
-   faixa de 64 px. Nada é cortado.
-7. **Enter sobre um `<select>`** abre a lista (comportamento do navegador) em vez de avançar o passo.
-8. **Sem `NEXT_PUBLIC_SITE_URL`**, URLs absolutas apontam para `localhost:3000` (há aviso no build).
-9. **Página de privacidade** é um texto-base: não traz controlador, CNPJ, endereço nem encarregado.
-10. **Sem banner de consentimento nem analytics.** `lib/track.ts` está pronto, mas nada concede o
+   faixa de 64 px; e palavras de título maiores que a linha são partidas no meio, sem hífen
+   ("Conectamo / s.", "Representatividade", "começa aqu / i."; em 320 px também "Automação",
+   "calendário", "estratégicas", "influenciadores", "frequentes"). Nada é cortado nem sai da tela.
+7. **Texto de exemplo do Signal Lab.** Abaixo de 400 px vira "Marca, palavra ou ideia"; a troca
+   acontece na hidratação (o HTML do servidor traz o texto longo), sem mudar o layout.
+8. **Hero em telas muito baixas.** Verificado até 1024×560 no desktop e 667×375 / 320×568 no
+   celular. Abaixo disso (por exemplo 1920×480) entra o modo `squat`, que esconde os contadores;
+   não foi revisado em larguras de desktop.
+9. **Enter sobre um `<select>`** abre a lista (comportamento do navegador) em vez de avançar o passo.
+10. **Sem `NEXT_PUBLIC_SITE_URL`**, URLs absolutas apontam para `localhost:3000` (há aviso no build).
+11. **Página de privacidade** é um texto-base: não traz controlador, CNPJ, endereço nem encarregado.
+12. **Sem banner de consentimento nem analytics.** `lib/track.ts` está pronto, mas nada concede o
     consentimento, então nenhum evento sai do navegador.
 
 ## 9. Como manter o conteúdo

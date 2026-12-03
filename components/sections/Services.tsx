@@ -57,12 +57,17 @@ export default function Services() {
       {/* (c) capabilities */}
       <Container className="pt-section">
         {/* From md up the break is forced after the first word: a sup picto on line 2 would otherwise
-            land on the descender of "Captamos" above it. "Criamos." has no descenders. */}
+            land on the descender of "Captamos" above it. "Criamos." has no descenders.
+            Only the last letter, the full stop and the picto are kept together: a whole-word nowrap
+            cannot shrink, so with visitor text spacing (WCAG 1.4.12) "Conectamos." would be wider than
+            a 320–360px screen. The display voices break a word that does not fit (globals.css); that
+            never applies in the default layout, where every word fits. */}
         <Display as="h3" size="mega" reveal id="capacidades-titulo">
           {ORDER.map((k, i) => (
             <span key={k}>
+              {k.slice(0, -1)}
               <span className="whitespace-nowrap">
-                {k}.<Picto name={CAP_PICTO[k]} sup />
+                {k.slice(-1)}.<Picto name={CAP_PICTO[k]} sup />
               </span>
               {i === 0 ? (
                 <>

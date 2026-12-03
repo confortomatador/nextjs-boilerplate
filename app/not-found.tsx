@@ -3,9 +3,20 @@ import Link from "next/link";
 import { ArrowLink, Container, Display, Grid, Picto, Small } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
 
+const title = "Página não encontrada";
+const description = "Esta página não existe ou mudou de endereço.";
+
+/**
+ * Metadata is merged shallowly: without its own `openGraph` / `twitter` objects the 404 would inherit
+ * the home's og:title, twitter:title and og:url ("/") from the root layout. No `url` and no canonical
+ * here on purpose — an unmatched address has no canonical URL.
+ */
 export const metadata: Metadata = {
-  title: "Página não encontrada",
+  title,
+  description,
   robots: { index: false, follow: true },
+  openGraph: { type: "website", locale: "pt_BR", siteName: BRAND.name, title: `${title} | ${BRAND.name}`, description },
+  twitter: { card: "summary_large_image", title: `${title} | ${BRAND.name}`, description },
 };
 
 /**

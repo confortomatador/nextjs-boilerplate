@@ -17,6 +17,9 @@ import { track } from "@/lib/track";
  * pixel crosses (the brand picto), signals as segmented rings. Nothing glows, nothing trails.
  * Elements of the host marked `data-engine-clear` (headline, captions) are kept free of nodes
  * and edges, so type never sits on top of the network.
+ * The voice's reticle (cross, segmented ring, axis) needs a free band around the emitter: it is
+ * scaled down to the room there is and, when the band is too thin for it to read (compact heroes on
+ * short / landscape phones), it is not drawn at all — the network and the signals stay, quieter.
  *
  * Nodes start undiscovered: the network only appears where signals reach it.
  * Every budget (nodes, waves, packets, depth, DPR) is capped per tier and the
@@ -68,6 +71,8 @@ export default function ResonanceEngine({ anchor = { x: 0.64, y: 0.48, mx: 0.5, 
     let waves: Wave[] = [];
     let packets: Packet[] = [];
     let ex = 0, ey = 0; // emitter
+    let vs = 1; // reticle scale (1 = full size); 0 = no room, the reticle is not drawn
+    let quiet = 1; // signal ring strength near type: 0 = compact hero (faint) … 1 = roomy band (full)
     let clear: { x0: number; y0: number; x1: number; y1: number }[] = [];
     const reach = [0, 0, 0, 0]; // axis length: left, right, up, down
     const inClear = (x: number, y: number) => {
@@ -116,13 +121,25 @@ export default function ResonanceEngine({ anchor = { x: 0.64, y: 0.48, mx: 0.5, 
         covered += (q.width + pad * 2) * (q.height + pad * 2);
       });
       const free = Math.max(0.3, 1 - covered / (W * H));
+      // Room for the reticle: distance from the voice to the nearest type above / below it (or the
+      // edge of the block). Full size needs 39px each way (ring 33 + 6 of air); under half size it
+      // would read as a smudge between two lines of type, so it is dropped.
+      let room = Math.min(ey, H - ey);
+      for (const q of clear) {
+        if (q.x1 - pad < ex - 36 || q.x0 + pad > ex + 36) continue;
+        const top = q.y0 + pad, bottom = q.y1 - pad;
+        room = Math.min(room, bottom <= ey ? ey - bottom : top >= ey ? top - ey : 0);
+      }
+      vs = Math.min(1, (room - 6) / 33);
+      if (vs < 0.5) vs = 0;
+      quiet = Math.max(0, Math.min(1, (room - 40) / 60));
       // The axis through the voice stops before it would run under type.
       const maxReach = Math.min(W, H) * 0.34;
       const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
       for (let d = 0; d < 4; d++) {
-        let t = 46;
+        let t = 46 * vs;
         while (t < maxReach && !inClear(ex + dirs[d][0] * (t + 8), ey + dirs[d][1] * (t + 8))) t += 8;
-        reach[d] = Math.min(t, maxReach);
+        reach[d] = vs ? Math.min(t, maxReach) : 0;
       }
 
       N = Math.round(Math.min(b.max, Math.max(b.min, ((W * H) / b.density) * free)));
@@ -306,16 +323,17 @@ export default function ResonanceEngine({ anchor = { x: 0.64, y: 0.48, mx: 0.5, 
       // Registration marks through the voice: a fine axis, as on a technical sheet.
       c.strokeStyle = `rgba(${IVORY},0.16)`;
       c.beginPath();
+      const a0 = 46 * vs;
       for (let d = 0; d < 4; d++) {
         const len = reach[d];
         if (len < 60) continue;
         const sx = d === 0 ? -1 : d === 1 ? 1 : 0, sy = d === 2 ? -1 : d === 3 ? 1 : 0;
         // main stroke
-        c.moveTo(ex + sx * 46 + (sy ? 0.5 : 0), ey + sy * 46 + (sx ? 0.5 : 0));
+        c.moveTo(ex + sx * a0 + (sy ? 0.5 : 0), ey + sy * a0 + (sx ? 0.5 : 0));
         c.lineTo(ex + sx * len + (sy ? 0.5 : 0), ey + sy * len + (sx ? 0.5 : 0));
         // three ticks
         for (let k = 1; k <= 3; k++) {
-          const t = Math.round(46 + ((len - 46) * k) / 3) - 0.5;
+          const t = Math.round(a0 + ((len - a0) * k) / 3) - 0.5;
           if (sx) { c.moveTo(ex + sx * t, ey - 4); c.lineTo(ex + sx * t, ey + 5); }
           else { c.moveTo(ex - 4, ey + sy * t); c.lineTo(ex + 5, ey + sy * t); }
         }
@@ -349,10 +367,13 @@ export default function ResonanceEngine({ anchor = { x: 0.64, y: 0.48, mx: 0.5, 
         if (!w.alive || w.r < 2) continue;
         const e = Math.max(0, w.e0 * (1 - w.r / w.maxR));
         if (w.depth === 0) {
-          c.strokeStyle = `rgba(${LIME},${Math.min(1, 0.2 + e * 0.9)})`;
+          // In a compact hero the signal crosses type from its first pixels, where it is brightest:
+          // the thinner the free band, the fainter the ring (full strength from ~100px of room each way).
+          const full = Math.min(1, 0.2 + e * 0.9), faint = 0.1 + e * 0.24;
+          c.strokeStyle = `rgba(${LIME},${faint + (full - faint) * quiet})`;
           segRing(c, w.x, w.y, w.r, 32, 0.72, time * 0.6);
           c.setLineDash([]);
-          if (w.r > 30) {
+          if (w.r > 30 && quiet > 0.5) {
             c.strokeStyle = `rgba(${IVORY},${0.34 * e})`;
             c.beginPath(); c.arc(w.x, w.y, w.r * 0.86, 0, TAU); c.stroke();
           }
@@ -400,16 +421,18 @@ export default function ResonanceEngine({ anchor = { x: 0.64, y: 0.48, mx: 0.5, 
       }
 
       // The voice: a solid lime pixel cross inside its segmented ring.
-      const pulse = tier === "static" ? 0.5 : (Math.sin(time * 2.2) + 1) / 2;
-      c.fillStyle = INK;
-      c.beginPath(); c.arc(ex, ey, 40, 0, TAU); c.fill();
-      c.fillStyle = `rgb(${LIME})`;
-      c.beginPath(); crossPath(c, ex, ey, 8); c.fill();
-      c.strokeStyle = `rgb(${LIME})`;
-      c.lineWidth = 1.5;
-      segRing(c, ex, ey, 30 + pulse * 3, 8, 0.73, tier === "static" ? 0.36 : time * 0.25);
-      c.setLineDash([]);
-      c.lineWidth = 1;
+      if (vs) {
+        const pulse = tier === "static" ? 0.5 : (Math.sin(time * 2.2) + 1) / 2;
+        c.fillStyle = INK;
+        c.beginPath(); c.arc(ex, ey, 40 * vs, 0, TAU); c.fill();
+        c.fillStyle = `rgb(${LIME})`;
+        c.beginPath(); crossPath(c, ex, ey, Math.max(5, Math.round(8 * vs))); c.fill();
+        c.strokeStyle = `rgb(${LIME})`;
+        c.lineWidth = 1.5;
+        segRing(c, ex, ey, (30 + pulse * 3) * vs, 8, 0.73, tier === "static" ? 0.36 : time * 0.25);
+        c.setLineDash([]);
+        c.lineWidth = 1;
+      }
     }
 
     /** Counters for HeroStats. Deferred a frame so listeners mounted after the engine still get it. */
