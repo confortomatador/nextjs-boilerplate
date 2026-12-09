@@ -28,7 +28,13 @@ export const GOALS = [
 /** [site] Monthly budget ranges from the existing website. */
 export const BUDGETS = ["Ainda não sei", "Até R$ 20 mil", "R$ 20 mil a R$ 80 mil", "R$ 80 mil a R$ 250 mil", "Acima de R$ 250 mil"] as const;
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/**
+ * One plain address. Besides whitespace and a second "@", it refuses the characters that turn a
+ * field into a list or a display-name form (, ; < > ( ) quotes backslash): the value is used
+ * verbatim as reply-to and as a recipient by the connectors.
+ */
+const EMAIL = /^[^\s@,;<>()"'\\]+@[^\s@,;<>()"'\\]+\.[^\s@,;<>()"'\\]{2,}$/;
+const validEmail = (v: string) => v.length <= 254 && EMAIL.test(v);
 
 export type Errors = Partial<Record<keyof Lead, string>>;
 
@@ -39,12 +45,13 @@ export function validate(l: Lead, step: 0 | 1 | 2 | "all"): Errors {
     if (!l.audience) e.audience = "Escolha o perfil que mais combina com você.";
   }
   if (all || step === 1) {
-    if (!l.goal) e.goal = "Escolha o objetivo principal.";
+    if (!(GOALS as readonly string[]).includes(l.goal)) e.goal = "Escolha o objetivo principal.";
+    if (l.budget && !(BUDGETS as readonly string[]).includes(l.budget)) e.budget = "Escolha uma faixa de verba da lista.";
   }
   if (all || step === 2) {
     if (l.name.trim().length < 2) e.name = "Informe seu nome.";
     if (l.company.trim().length < 2) e.company = "Informe a empresa ou o @ do seu perfil.";
-    if (!EMAIL.test(l.email.trim())) e.email = "Informe um e-mail válido, como nome@empresa.com.";
+    if (!validEmail(l.email.trim())) e.email = "Informe um e-mail válido, como nome@empresa.com.";
     if (l.whatsapp && l.whatsapp.replace(/\D/g, "").length < 10) e.whatsapp = "Informe o WhatsApp com DDD, ou deixe em branco.";
     if (l.message.trim().length < 10) e.message = "Conte em poucas palavras o que você quer construir.";
     if (l.message.length > 2000) e.message = "Use no máximo 2000 caracteres.";

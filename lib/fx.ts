@@ -17,13 +17,30 @@ export function getFx(): FxMode {
   return v ?? "auto";
 }
 
+/**
+ * What the visitor chose in the effects control (html[data-fx-pref]). It differs from `getFx()`
+ * only for "auto" under prefers-reduced-motion, which resolves to "static".
+ */
+export function getFxPref(): FxMode {
+  if (typeof document === "undefined") return "auto";
+  const d = document.documentElement.dataset;
+  return (d.fxPref as FxMode | undefined) ?? (d.fx as FxMode | undefined) ?? "auto";
+}
+
+/**
+ * Stores the preference and applies the RESOLVED mode to html[data-fx] — the same resolution the
+ * boot script in app/layout.tsx does before paint, so "auto" means one thing at load and after a choice.
+ */
 export function setFx(mode: FxMode) {
-  document.documentElement.dataset.fx = mode;
+  const root = document.documentElement;
+  const resolved: FxMode = mode === "auto" && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "static" : mode;
+  root.dataset.fxPref = mode;
+  root.dataset.fx = resolved;
   try {
     if (mode === "auto") localStorage.removeItem("echo-fx");
     else localStorage.setItem("echo-fx", mode);
   } catch {}
-  window.dispatchEvent(new CustomEvent(EVT, { detail: mode }));
+  window.dispatchEvent(new CustomEvent(EVT, { detail: resolved }));
 }
 
 export function onFx(cb: (m: FxMode) => void) {

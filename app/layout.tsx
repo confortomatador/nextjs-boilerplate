@@ -1,17 +1,32 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Geist, Geist_Mono, Pixelify_Sans } from "next/font/google";
+import { Geist_Mono, Instrument_Serif, Inter_Tight } from "next/font/google";
 import { BRAND, INSTITUTIONAL, SITE_URL } from "@/lib/brand";
+import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import "./globals.css";
 
-const display = Bricolage_Grotesque({
-  variable: "--font-display",
+/* Display voice: one weight, roman + italic. Wired to the Tailwind theme in globals.css (--font-display). */
+const display = Instrument_Serif({
+  variable: "--ff-display",
   subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
   display: "swap",
-  axes: ["wdth"],
 });
-const body = Geist({ variable: "--font-body", subsets: ["latin"], display: "swap" });
-const mono = Geist_Mono({ variable: "--font-mono", subsets: ["latin"], display: "swap", preload: false });
-const pixel = Pixelify_Sans({ variable: "--font-pixel", subsets: ["latin"], display: "swap", preload: false });
+/* Text/UI voice. */
+const sans = Inter_Tight({
+  variable: "--ff-sans",
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  display: "swap",
+});
+/* Console / tiny technical labels only. */
+const mono = Geist_Mono({
+  variable: "--ff-mono",
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+  preload: false,
+});
 
 const title = "Echo Digital | Agência de Marketing de Influência";
 const description =
@@ -37,7 +52,6 @@ export const metadata: Metadata = {
     "marca própria com creators",
     "social commerce",
   ],
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     locale: "pt_BR",
@@ -52,8 +66,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0A0A0A",
-  colorScheme: "dark light",
+  themeColor: "#F5F5EA",
+  colorScheme: "light",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -85,14 +99,18 @@ const jsonLd = {
   ],
 };
 
-/** Runs before paint: restores the visitor's effects preference and flags JS. */
-const bootScript = `(function(){var d=document.documentElement;d.classList.add('js');try{var f=localStorage.getItem('echo-fx');if(f==='full'||f==='lite'||f==='static'){d.dataset.fx=f;return}}catch(e){}d.dataset.fx=matchMedia('(prefers-reduced-motion: reduce)').matches?'static':'auto'})();`;
+/**
+ * Runs before paint: flags JS, restores the visitor's effects preference (data-fx-pref = the choice,
+ * data-fx = the resolved mode) and notes the first scroll/pointer/key input (data-touched), so the
+ * deep-link correction in SmoothScroll never moves a page the visitor has already started to use.
+ */
+const bootScript = `(function(){var d=document.documentElement;d.classList.add('js');var u=function(){d.dataset.touched='1'};['wheel','touchstart','pointerdown','keydown'].forEach(function(t){addEventListener(t,u,{once:true,passive:true})});try{var f=localStorage.getItem('echo-fx');if(f==='full'||f==='lite'||f==='static'){d.dataset.fxPref=f;d.dataset.fx=f;return}}catch(e){}d.dataset.fxPref='auto';d.dataset.fx=matchMedia('(prefers-reduced-motion: reduce)').matches?'static':'auto'})();`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
       lang="pt-BR"
-      className={`${display.variable} ${body.variable} ${mono.variable} ${pixel.variable}`}
+      className={`${display.variable} ${sans.variable} ${mono.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -103,10 +121,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
       </head>
       <body>
-        <a className="skip" href="#conteudo">
+        <a
+          href="#conteudo"
+          className="on-lime voice-ui fixed left-margin top-2 z-[100] -translate-y-[200%] px-4 py-3 focus-visible:translate-y-0"
+        >
           Pular para o conteúdo
         </a>
-        {children}
+        <SmoothScroll>{children}</SmoothScroll>
       </body>
     </html>
   );

@@ -47,7 +47,7 @@ export const TICKER_PLATFORMS = ["Instagram", "TikTok", "YouTube", "Twitch", "Kw
 /** [ig] Market events featured on @echodigital.br. Presence only — not clients or projects. */
 export const EVENTS = [
   { name: "SBC Summit Rio", note: "Rio de Janeiro" },
-  { name: "BiS SiGMA South America", note: "São Paulo · 06 a 09 de abril" },
+  { name: "BiS SiGMA South America", note: "São Paulo" },
   { name: "ICE Barcelona", note: "Barcelona" },
   { name: "Influent Summit 2025", note: "Brasil" },
   { name: "São Paulo Innovation Week", note: "São Paulo" },
